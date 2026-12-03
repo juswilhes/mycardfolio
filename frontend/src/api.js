@@ -137,6 +137,7 @@ export const getSetRanking = () => request("/stats/set-ranking");
 export const getPricePerBooster = () => request("/stats/price-per-booster");
 export const getPricePerBoosterHistory = (ids) => request(`/stats/price-per-booster/history?sets=${encodeURIComponent(ids.join(","))}`);
 export const getSetTotalValue = () => request("/stats/set-total-value");
+export const getEraDisplays = () => request("/stats/era-displays");
 export const getTopCards = () => request("/stats/top-cards");
 export const getTopCardsHistory = (ids) => request(`/stats/top-cards/history?sets=${encodeURIComponent(ids.join(","))}`);
 

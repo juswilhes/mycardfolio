@@ -50,6 +50,11 @@ router.get("/top-cards/history", (req, res) => {
   );
 });
 
+// GET /api/stats/era-displays -> je Ära Verlauf und Vergleich der Booster-Displays
+router.get("/era-displays", (_req, res) => {
+  res.json(analysis("eraDisplays"));
+});
+
 // GET /api/stats/set-total-value -> je Set Summe aller Kartenpreise, Verlauf und wertvollste Karte
 router.get("/set-total-value", (_req, res) => {
   res.json(analysis("setTotalValue"));

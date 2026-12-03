@@ -98,7 +98,20 @@ export function setsFor(name, desc, ownSetId = null) {
 //    heraus - gewollt, lieber keine Promo als eine falsche.
 //  - Produkte ohne Set: alle Promo-Karten aus derselben Serie, sonst gar keine (Melmetal ex Box bekam die
 //    Sun-&-Moon-Promo Meltan).
+// Nachgebessert 03.12.2026 (alle Zuordnungen gegen die Beschreibungen gelesen):
+//  - Die Zeitprüfung darf nur ABLEHNEN, nie eindeutig machen: sonst bleibt von mehreren Karten gleichen Namens
+//    zufällig eine übrig (Charizard ex Case -> svp-196, Tapu Koko Box -> SM30a, First Partner Pack -> Litten 2026).
+//  - Übergroße Karten ("oversize"/"jumbo promo") sind andere Karten als die kleinen Promos.
+//  - Auch viel SPÄTER gelistete Promos passen nicht (PROMO_MAX_LATER).
+//  - UNSURE_PRODUCTS: Beschreibung passt, aber welche Fassung der Karte beiliegt, ist nicht belegbar.
 const PROMO_MAX_EARLIER = 60000;
+const PROMO_MAX_LATER = 60000;
+const UNSURE_PRODUCTS = new Set([668632]); // Unova Heavy Hitters: Victini wohl nicht die Illustration svp-208
+const OVERSIZE = /\b(?:oversized?|jumbo)\b[^,;•]*?\bpromo(?:tional)?\b/gi;
+const listedTooFarApart = (externalId, productId) => {
+  const listed = promoListings.get(externalId);
+  return listed != null && (listed < productId - PROMO_MAX_EARLIER || listed > productId + PROMO_MAX_LATER);
+};
 let promoListings = new Map(); // external_id -> früheste TCGplayer-Produktnummer dieser Promo-Karte
 export function setPromoListings(map) {
   promoListings = map;
@@ -116,13 +129,19 @@ const suffixClash = (wanted, cardName) =>
 // Aufzählungszeilen zuerst: sie tragen die Stückzahl, der Fließtext wiederholt dieselben Karten nur.
 // productId = TCGplayer-Produktnummer des Sealed-Produkts (für die Zeitprüfung, siehe oben)
 function promoGroups(desc, seriesHint = null, productId = null) {
+  if (UNSURE_PRODUCTS.has(productId)) return [];
   const { promoCards } = context();
+  // ACHTUNG: Zeilen mit \r am Ende treffen "featuring (.+)$" nicht und fallen weg. Beheben (split(/\r?\n/)) brächte ca. 130
+  // weitere Produkte, darunter falsche (Hidden Fates ETB -> Moltres, "A or B" bei Varianten) - nur mit Prüfung aller neuen.
   const lines = strip(desc).split("\n").filter((l) => /promo/i.test(l) && !/stamped/i.test(l));
   const isBullet = (l) => /^\s*[•*-]/.test(l);
   const groups = [];
   for (const line of [...lines.filter(isBullet), ...lines.filter((l) => !isBullet(l))]) {
     const m = line.match(/featuring\s+(.+)$/i);
     if (!m) continue;
+    // vor "featuring" nur übergroße Promos genannt: keine kleine Promo-Karte
+    const lead0 = line.slice(0, m.index);
+    if (/promo/i.test(lead0) && !/promo/i.test(lead0.replace(OVERSIZE, ""))) continue;
     // "Mega Emboar ex, oversize lenticular ..." -> beim ersten Gedankenstrich/Punkt/Zusatz abschneiden
     const list = m[1].split(/\s+(?:along with|plus|with)\s+|[.;:•]/i)[0];
     const oneOf = /\bor\b|\beither\b/i.test(list);
@@ -135,8 +154,7 @@ function promoGroups(desc, seriesHint = null, productId = null) {
       let cands = (promoCards.get(norm(n)) ?? []).filter((c) => !suffixClash(n, c.name));
       if (number) cands = cands.filter((c) => norm(c.number) === norm(number));
       if (seriesHint) cands = cands.filter((c) => !c.series || c.series === seriesHint);
-      if (productId) cands = cands.filter((c) => !(promoListings.get(c.external_id) < productId - PROMO_MAX_EARLIER));
-      if (cands.length === 1) {
+      if (cands.length === 1 && !(productId && listedTooFarApart(cands[0].external_id, productId))) {
         if (!ids.includes(cands[0].external_id)) ids.push(cands[0].external_id);
       } else missing = true;
     }

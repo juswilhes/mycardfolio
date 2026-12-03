@@ -336,13 +336,13 @@ export function catalogItem(id) {
 
 // Einmal nach dem Deploy (Marker), damit die Auswahl nicht erst nach dem nächsten Nachtlauf da ist
 export function catchUpSealedCatalog(after) {
-  // v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
+  // v6 (03.12.2026): Promo-Regeln nachgebessert. v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
   // einmal sofort nach dem Deploy; danach rechnet `after` die Auswertungen neu ("Preis pro Booster")
-  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v5'`).get()) return;
+  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v6'`).get()) return;
   setTimeout(async () => {
     try {
       await refreshSealedCatalog();
-      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v5', '1')`).run();
+      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v6', '1')`).run();
       after?.();
     } catch (e) {
       console.error("[sealed-katalog] Nachholen fehlgeschlagen (wird nachts erneut versucht):", e.message);
