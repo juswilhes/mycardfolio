@@ -11,7 +11,15 @@ const MIN_SPAN_DAYS = 2;
 const MIN_PRICE = 3; // EUR; darunter sind Sprünge nur Rauschen
 const MAX_ABS_PCT = 150; // größere Sprünge sind fast immer ein Zuordnungs-/Quellenwechsel, kein Markttrend
 
-// series = [{ day, price_cents }] aufsteigend. -> { current, previous, delta, delta_pct, span } oder null
+// Woraus der Tageswert entstand: Mittelwert aus beiden Quellen, nur Cardmarket oder nur TCGplayer. Wechselt das
+// (z. B. XY-Produkte am 04.12.2026: erst nur TCGplayer, dann mit Cardmarket), springt der Wert ohne Marktbewegung.
+export function priceSource(p) {
+  if (p.cm_cents == null) return "tcg";
+  if (p.tcg_cents == null) return "cm";
+  return Math.abs(p.price_cents - (p.cm_cents + p.tcg_cents) / 2) <= 1 ? "mix" : "cm";
+}
+
+// series = [{ day, price_cents, cm_cents, tcg_cents }] aufsteigend. -> { current, previous, delta, delta_pct, span } oder null
 function moveOf(series, days) {
   if (series.length < 2) return null;
   const last = series[series.length - 1];
@@ -23,6 +31,9 @@ function moveOf(series, days) {
   }
   // mindestens 2 Tage Abstand: ein einzelner Tagessprung ist fast immer Rauschen
   if (dayNum(last.day) - dayNum(base.day) < MIN_SPAN_DAYS || !base.price_cents || last.price_cents == null) return null;
+  // im Zeitraum die Preisquelle gewechselt: keine Bewegung zeigen
+  const inRange = series.slice(series.indexOf(base));
+  if (inRange.some((p) => p.cm_cents !== undefined && priceSource(p) !== priceSource(inRange[0]))) return null;
   const current = last.price_cents / 100;
   const previous = base.price_cents / 100;
   return {
@@ -35,7 +46,7 @@ function moveOf(series, days) {
 }
 
 const rowsStmt = db.prepare(`
-  SELECT p.catalog_id, p.day, p.price_cents, c.name, c.image, s.name AS set_name
+  SELECT p.catalog_id, p.day, p.price_cents, p.cm_cents, p.tcg_cents, c.name, c.image, s.name AS set_name
   FROM sealed_catalog_prices p
   JOIN sealed_catalog c ON c.id = p.catalog_id
   LEFT JOIN card_sets s ON s.id = c.set_id
@@ -49,7 +60,7 @@ export function buildSealedMarketMovers() {
   for (const r of rowsStmt.all()) {
     let e = byProduct.get(r.catalog_id);
     if (!e) byProduct.set(r.catalog_id, (e = { id: r.catalog_id, name: r.name, image: r.image, set_name: r.set_name, series: [] }));
-    e.series.push({ day: r.day, price_cents: r.price_cents });
+    e.series.push({ day: r.day, price_cents: r.price_cents, cm_cents: r.cm_cents, tcg_cents: r.tcg_cents });
   }
   const today = dayNum(new Date().toISOString().slice(0, 10));
   const out = {};
@@ -83,7 +94,7 @@ const ownStmt = db.prepare(`
   LEFT JOIN card_sets s ON s.id = sc.set_id
   WHERE sp.user_id = ? AND sp.current_value IS NULL
 `);
-const seriesStmt = db.prepare(`SELECT day, price_cents FROM sealed_catalog_prices WHERE catalog_id = ? AND day >= date('now', '-40 day') ORDER BY day`);
+const seriesStmt = db.prepare(`SELECT day, price_cents, cm_cents, tcg_cents FROM sealed_catalog_prices WHERE catalog_id = ? AND day >= date('now', '-40 day') ORDER BY day`);
 
 export function getOwnSealedMovers(userId, days = 7) {
   const movers = [];

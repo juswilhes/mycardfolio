@@ -17,6 +17,7 @@ const ERA_DE = {
   "Black & White": "Schwarz & Weiß",
   "Diamond & Pearl": "Diamant & Perl",
   Platinum: "Platin",
+  "HeartGold & SoulSilver": "HeartGold & SoulSilver",
 };
 const eraName = (s) => ERA_DE[s] ?? s;
 const dayLabel = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "short" });
@@ -146,6 +147,7 @@ export default function EraDisplays() {
                   style={glow(colorOf.get(e.series), 5)}
                   dot={false}
                   connectNulls
+                  strokeDasharray={e.thinTrade ? "6 5" : undefined}
                 />
               ))}
             </LineChart>
@@ -158,8 +160,10 @@ export default function EraDisplays() {
 
       <h3 className="text-sm font-medium mt-8 mb-1">Ären im Vergleich</h3>
       <p className="text-[11px] text-subtle mb-2">
-        Klick auf eine Ära zeigt ihre Displays. Veränderung = im gewählten Zeitraum. „9 von 10“ = für 9 der 10 Displays gibt es
-        einen Verlauf. Ären mit zu wenigen gehandelten Displays (XY und älter) fehlen.
+        Klick auf eine Ära zeigt ihre Displays. Veränderung = im gewählten Zeitraum. „7 von 8“ = für 7 der 8 Displays gibt es
+        einen Verlauf. Gestrichelt = die meisten Displays dieser Ära werden kaum gehandelt, ihr Preis bewegt sich selten; der
+        Verlauf sagt dort wenig, der Preis selbst taugt zum Vergleich. Ären mit zu wenigen Displays fehlen (Diamant & Perl und
+        älter).
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -187,6 +191,7 @@ export default function EraDisplays() {
                       <span className="text-subtle text-xs">{isOpen ? "▾" : "▸"} </span>
                       <span aria-hidden="true" className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style={{ background: colorOf.get(e.series) }} />
                       <span className="font-medium">{eraName(e.series)}</span>
+                      {e.thinTrade && <span className="text-subtle text-xs"> · kaum gehandelt</span>}
                     </td>
                     <td className="py-2 pr-3 text-right font-mono whitespace-nowrap">{e.count < e.total ? `${e.count} von ${e.total}` : e.count}</td>
                     <td className="py-2 pr-3 text-right font-mono whitespace-nowrap">{eur0(e.average)}</td>
@@ -208,6 +213,7 @@ export default function EraDisplays() {
                                 {s.name}
                                 <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
                               </span>
+                              {s.frozen && <span className="text-subtle text-xs shrink-0">Preis unverändert</span>}
                               <span className="font-mono shrink-0">{eur(s.price)}</span>
                               <span className="font-mono shrink-0 w-16 text-right"><Change value={s.change[days]} /></span>
                             </Link>

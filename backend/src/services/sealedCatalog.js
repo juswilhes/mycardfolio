@@ -69,6 +69,7 @@ const upsertStmt = db.prepare(`
 // "Delta Reign Booster Pack" (TCGplayer) = "Delta Reign Booster" (Cardmarket); Akzente und Satzzeichen egal.
 // Erst mit, dann ohne Klammerzusatz vergleichen: sonst fielen "Booster Box" und "Booster Box (18 Boosters)" zusammen
 // und das Display bekäme keinen Cardmarket-Wert (anderer Preis als oben auf der Set-Seite).
+const SERIES_PREFIX = /^(?:XY|BW|SM|SWSH|SV|HGSS|DP)\s+/;
 const nameKey = (s, loose = false) => {
   let n = String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (loose) n = n.replace(/\(.*?\)|\[.*?\]/g, "");
@@ -163,9 +164,14 @@ export async function refreshSealedCatalog() {
     const loose = (n) => nameKey(n, true);
     const [cmStrict, cmLoose] = [uniqueBy(cmProducts, strict), uniqueBy(cmProducts, loose)];
     const [tcgStrict, tcgLoose] = [uniqueBy(products, strict), uniqueBy(products, loose)];
+    // 3. Versuch (Justus 04.12.2026, Displays je Ära): TCGplayer schreibt bei XY das Serien-Kürzel davor
+    // ("XY Fates Collide Booster Box"), Cardmarket nicht ("Fates Collide Booster Box") - nur eindeutig auf beiden Seiten
+    const unprefixed = (n) => strict(String(n).replace(SERIES_PREFIX, ""));
+    const tcgUnprefixed = uniqueBy(products, unprefixed);
     const counterpart = (p) =>
       (tcgStrict.get(strict(p.name)) && cmStrict.get(strict(p.name))) ||
       (tcgLoose.get(loose(p.name)) && cmLoose.get(loose(p.name))) ||
+      (SERIES_PREFIX.test(p.name) && tcgUnprefixed.get(unprefixed(p.name)) && cmStrict.get(unprefixed(p.name))) ||
       null;
 
     db.transaction(() => {
@@ -336,13 +342,13 @@ export function catalogItem(id) {
 
 // Einmal nach dem Deploy (Marker), damit die Auswahl nicht erst nach dem nächsten Nachtlauf da ist
 export function catchUpSealedCatalog(after) {
-  // v6 (03.12.2026): Promo-Regeln nachgebessert. v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
+  // v7 (04.12.2026): XY-Produkte finden ihr Cardmarket-Gegenstück. v6 (03.12.2026): Promo-Regeln nachgebessert. v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
   // einmal sofort nach dem Deploy; danach rechnet `after` die Auswertungen neu ("Preis pro Booster")
-  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v6'`).get()) return;
+  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v7'`).get()) return;
   setTimeout(async () => {
     try {
       await refreshSealedCatalog();
-      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v6', '1')`).run();
+      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v7', '1')`).run();
       after?.();
     } catch (e) {
       console.error("[sealed-katalog] Nachholen fehlgeschlagen (wird nachts erneut versucht):", e.message);

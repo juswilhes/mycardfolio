@@ -1,6 +1,7 @@
 import db from "../db/index.js";
 import { sealedForSet } from "./sealedPrices.js";
 import { slugOfSet } from "./setSlugs.js";
+import { priceSource } from "./sealedMovers.js";
 
 // Analyse "Displays je Ära" (Justus 03.12.2026: "ein Graph, wie die Booster-Boxen einer gesamten Ära abschneiden,
 // also Karmesin & Purpur, Mega-Entwicklung usw."). Je Ära (card_sets.series) ein Korb: EIN Display jedes Sets.
@@ -11,11 +12,12 @@ import { slugOfSet } from "./setSlugs.js";
 //   sonst ließe jedes neue Set den Korb springen.
 // - Wechselt die Preisquelle eines Displays (Mittelwert <-> nur Cardmarket <-> nur TCGplayer), zählt dieser Tag für
 //   das Display nicht: der Sprung kommt aus der Rechenweise, nicht vom Markt.
-// - Displays, deren Preis sich in den letzten 30 Tageswerten (mindestens FROZEN_DAYS) nie bewegt hat, haben keine Verkäufe (alte Serien, nur
-//   Cardmarket) und fehlen im Korb - sonst sähe die Ära mit 0 % "stabil" aus.
-// - Mindestens MIN_COVERAGE der Displays einer Ära müssen einen Verlauf haben (XY: 3 von 12, steht nicht für die Ära;
-//   dort heißen die Katalog-Produkte "XY Fates Collide ..." und finden ihr Cardmarket-Gegenstück nicht).
-const MIN_DISPLAYS = 3;
+// - Displays, deren Preis sich in den letzten 30 Tageswerten (mindestens FROZEN_DAYS) nie bewegt hat, werden kaum
+//   gehandelt (alte Serien, nur Cardmarket). Sie zählen mit (Justus 04.12.2026: ältere Ären vergleichen), sind aber
+//   markiert; überwiegt das in einer Ära, ist sie thinTrade und ihr Verlauf sagt wenig.
+// - Mindestens MIN_COVERAGE der Displays einer Ära müssen einen Verlauf haben (seit 04.12.2026 findet XY sein
+//   Cardmarket-Gegenstück, siehe SERIES_PREFIX in sealedCatalog.js).
+const MIN_DISPLAYS = 2;
 const MIN_COVERAGE = 0.5;
 const FROZEN_DAYS = 14;
 const CARRY_DAYS = 14;
@@ -25,16 +27,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const setsStmt = db.prepare(`SELECT id, name, series, release_date FROM card_sets`);
 const pricesStmt = db.prepare(`SELECT day, price_cents, cm_cents, tcg_cents FROM sealed_catalog_prices WHERE catalog_id = ? ORDER BY day`);
 
-function sourceOf(p) {
-  if (p.cm_cents == null) return "tcg";
-  if (p.tcg_cents == null) return "cm";
-  return Math.abs(p.price_cents - (p.cm_cents + p.tcg_cents) / 2) <= 1 ? "mix" : "cm";
-}
 
 // Werte je Tag des Rasters; Lücken (ausgefallene Nacht) bis CARRY_DAYS mit dem letzten Wert gefüllt
 function onGrid(prices, index, length) {
   const out = new Array(length).fill(null);
-  for (const p of prices) if (index.has(p.day)) out[index.get(p.day)] = { v: p.price_cents / 100, src: sourceOf(p) };
+  for (const p of prices) if (index.has(p.day)) out[index.get(p.day)] = { v: p.price_cents / 100, src: priceSource(p) };
   let last = null;
   let age = 0;
   for (let i = 0; i < length; i++) {
@@ -88,7 +85,7 @@ export function buildEraDisplays() {
     const prices = display.catalogId ? pricesStmt.all(display.catalogId) : [];
     const recent = prices.slice(-30);
     const frozen = recent.length >= FROZEN_DAYS && recent.every((p) => p.price_cents === recent[0].price_cents);
-    if (prices.length && !frozen) era.items.push({ set: s, display, prices });
+    if (prices.length) era.items.push({ set: s, display, prices, frozen });
   }
 
   // Alle Ären auf demselben Tagesraster (erster bis letzter gespeicherter Tag)
@@ -103,6 +100,7 @@ export function buildEraDisplays() {
   for (const era of eras.values()) {
     const items = era.items.map((x) => ({ ...x, grid: onGrid(x.prices, index, days.length) })).filter((x) => x.grid[end]);
     if (items.length < MIN_DISPLAYS || items.length < era.total * MIN_COVERAGE) continue;
+    const frozenCount = items.filter((x) => x.frozen).length;
     const avg = chain(
       items.map((x) => x.grid),
       days.length
@@ -112,6 +110,8 @@ export function buildEraDisplays() {
       newest: era.newest,
       total: era.total,
       count: items.length,
+      frozen: frozenCount, // Displays ohne Preisbewegung (kaum gehandelt)
+      thinTrade: frozenCount * 2 >= items.length, // Ära überwiegend ohne Bewegung: Verlauf sagt wenig
       average: Math.round(avg[end] * 100) / 100,
       sum: Math.round(items.reduce((a, x) => a + x.grid[end].v, 0) * 100) / 100,
       change: changes(avg, days),
@@ -125,6 +125,7 @@ export function buildEraDisplays() {
           catalogId: x.display.catalogId,
           image: x.display.image ?? null,
           price: x.grid[end].v,
+          frozen: x.frozen,
           change: changes(chain([x.grid], days.length), days),
         }))
         .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")),
