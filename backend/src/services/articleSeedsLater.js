@@ -144,9 +144,9 @@ Wenn du wissen willst, ob sich das Aufreißen neuer Packs lohnt, lies [Ziehen od
 Alle Preise sind Cardmarket-Daten in Euro (bei teuren Karten zusätzlich TCGplayer), **unverbindlich und ohne Gewähr**. Sie ändern sich täglich und ersetzen keine Beratung. Wer eine teure Karte verkaufen will, sollte vorher aktuelle Verkäufe und Angebote auf dem Marktplatz seiner Wahl ansehen.`,
   },
   {
-    // v2 (Justus 04.12.2026): mehr Erzählung, Fokus auf Pull Rates, "englische Ausgabe", ohne Schlusshinweis.
+    // v3: Überschrift "Die wertvollsten Karten des Sets". v2 (Justus 04.12.2026): mehr Erzählung, Fokus auf Pull Rates, "englische Ausgabe", ohne Schlusshinweis.
     // updateDraft: ersetzt den v1-Entwurf, solange er unveröffentlicht und nie im Editor bearbeitet wurde.
-    marker: "article_delta_reign_v2",
+    marker: "article_delta_reign_v3",
     draft: true, // Entwurf: Justus liest gegen und veröffentlicht selbst im Editor
     updateDraft: true,
     slug: "delta-reign-wertvollste-karten-pull-rates-preisverfall",
@@ -201,9 +201,7 @@ Ein englisches Display hat 36 Packs. So wahrscheinlich ist es, darin **mindesten
 
 Heißt: Ein Display bringt fast sicher ein paar schöne Illustration Rares. Die Karte, die alle wollen, steckt aber nur in etwa **jedem 14. Display**.
 
-## Die Karten, um die es geht
-
-Das sind die wertvollsten Karten des Sets. Klick auf eine Karte zeigt Preisverlauf und Details:
+## Die wertvollsten Karten des Sets
 
 ![Mega Rayquaza ex · Special Illustration Rare · 138/103 · 244,64 €](/img/images.scrydex.com/pokemon/me6-138/small)(/database/delta-reign-138-mega-rayquaza-ex)
 ![Mega Rayquaza ex · Mega Hyper Rare · 141/103 · 178,27 €](/img/images.scrydex.com/pokemon/me6-141/small)(/database/delta-reign-141-mega-rayquaza-ex)
