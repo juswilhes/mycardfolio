@@ -21,7 +21,7 @@ import ZoomableCardImage from "../components/ZoomableCardImage.jsx";
 import SellDialog from "../components/SellDialog.jsx";
 import SaleCelebrationAnimation from "../components/SaleCelebrationAnimation.jsx";
 import { reportError } from "../lib/reportError.js";
-import { eur, formatDate } from "../lib/format.js";
+import { eur } from "../lib/format.js";
 import { cardPath } from "../lib/paths.js";
 
 const fmt = (n) => `${Number(n).toFixed(2)} €`;
@@ -326,7 +326,7 @@ export default function CardInfo() {
         history={history}
       />
 
-      <CardInsights card={card} ins={ins} label={german ?? card.name} />
+      <CardInsights ins={ins} />
 
       {entries && entries.length > 0 && (
         <div className="mt-10">
@@ -480,36 +480,12 @@ export default function CardInfo() {
   );
 }
 
-// Eigene Angaben je Karte (Platz im Set, Spanne im Jahr, weitere Karten des Pokémon) - dieselben wie im
-// Server-HTML für Suchmaschinen (backend/services/cardInsights.js, seo.js)
-function CardInsights({ card, ins, label }) {
+// Weitere Karten desselben Pokémon - dieselben wie im Server-HTML für Suchmaschinen (cardInsights.js, seo.js).
+// "Auf einen Blick" (Platz im Set, Wertspanne) hat Justus am 04.12.2026 wieder entfernt.
+function CardInsights({ ins }) {
   if (!ins) return null;
-  const setPath = ins.rank ? `/sets/${ins.rank.setSlug}` : null;
   return (
     <div className="mt-10">
-      {(ins.rank || ins.high) && (
-        <>
-          <h2 className="text-sm font-medium mb-2">Auf einen Blick</h2>
-          <div className="text-sm space-y-1 mb-8 max-w-3xl">
-            {ins.rank && (
-              <p>
-                Nach aktuellem Wert liegt {label} auf <strong>Platz {ins.rank.position} von {ins.rank.of}</strong> bepreisten Karten im
-                Set{" "}
-                <Link to={setPath} className="underline hover:text-ink">
-                  {card.set_name}
-                </Link>
-                .
-              </p>
-            )}
-            {ins.high && (
-              <p>
-                Seit {formatDate(ins.since)} lag der Wert zwischen <span className="font-mono">{eur(ins.low.price)}</span> (
-                {formatDate(ins.low.day)}) und <span className="font-mono">{eur(ins.high.price)}</span> ({formatDate(ins.high.day)}).
-              </p>
-            )}
-          </div>
-        </>
-      )}
       {ins.related?.cards.length > 0 && (
         <>
           <h2 className="text-sm font-medium mb-3">Weitere Karten dieses Pokémon</h2>

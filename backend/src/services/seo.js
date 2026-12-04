@@ -34,31 +34,17 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
 const wrap = (inner) => `<div class="px-6 py-8 max-w-5xl mx-auto">${inner}</div>`;
 const dateDe = (iso) => new Date(iso).toLocaleDateString("de-DE");
-const pctDe = (v) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 const TYPE_DE = {
   Grass: "Pflanze", Fire: "Feuer", Water: "Wasser", Lightning: "Elektro", Psychic: "Psycho", Fighting: "Kampf",
   Darkness: "Finsternis", Metal: "Metall", Fairy: "Fee", Dragon: "Drache", Colorless: "Farblos",
 };
 const parseJson = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
 
-// Eigener Text je Karte (Justus 04.12.2026, Google-Sichtbarkeit): Platz im Set, Preisentwicklung, Steckbrief,
-// weitere Karten desselben Pokémon - dieselben Angaben zeigt die Kartenseite selbst (CardInfo.jsx, "insights").
-function cardFactsHtml(c, ins, label) {
+// Eigener Text je Karte (Justus 04.12.2026, Google-Sichtbarkeit): Steckbrief, Sealed-Produkte,
+// weitere Karten desselben Pokémon (Platz im Set/Wertspanne auf Wunsch von Justus wieder entfernt) - dieselben Angaben zeigt die Kartenseite selbst (CardInfo.jsx, "insights").
+function cardFactsHtml(c, ins) {
   let html = "";
   const setPath = `/sets/${encodeURIComponent(slugOfSet(c.set_id))}`;
-  if (ins?.rank) {
-    html += `<p>Nach aktuellem Wert liegt die Karte auf <strong>Platz ${ins.rank.position} von ${ins.rank.of}</strong> bepreisten Karten im Set ${link(setPath, c.set_name)}.</p>`;
-  }
-  if (ins?.high) {
-    const ch = [[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]]
-      .filter(([d]) => ins.change[d] != null)
-      .map(([d, l]) => `${l}: ${pctDe(ins.change[d])}`);
-    html +=
-      `<h2>Preisentwicklung von ${esc(label)}</h2>` +
-      `<p>Seit ${dateDe(ins.since)} lag der Wert zwischen ${esc(eur(ins.low.price))} (${dateDe(ins.low.day)}) und ${esc(eur(ins.high.price))} (${dateDe(ins.high.day)}).${
-        ch.length ? ` Veränderung – ${ch.join(", ")}.` : ""
-      }</p>`;
-  }
   const types = (parseJson(c.types) ?? []).map((t) => TYPE_DE[t] ?? t).join("/");
   const attacks = (parseJson(c.attacks) ?? []).map((a) => `${a.name}${a.damage ? ` (${a.damage})` : ""}`);
   const abilities = (parseJson(c.abilities) ?? []).map((a) => a.name);
@@ -244,7 +230,7 @@ export function metaFor(rawPath) {
         (price != null
           ? `<p>${esc(label)} aus dem Pokémon-Set ${esc(c.set_name)} (Nr. ${esc(c.number)}) ist aktuell etwa <strong>${esc(eur(price))}</strong> wert${esc(when)}.</p>`
           : `<p>Für ${esc(label)} aus dem Pokémon-Set ${esc(c.set_name)} liegt aktuell kein Preis vor.</p>`) +
-        cardFactsHtml(c, ins, label) +
+        cardFactsHtml(c, ins) +
         `<p>Die Preise stammen von Cardmarket und werden jede Nacht aktualisiert. Auf der Seite siehst du den Preisverlauf und kannst die Karte zu deiner Sammlung hinzufügen.</p>`
     );
     return {
