@@ -98,8 +98,16 @@ export function seedLaterArticles() {
   for (const { marker, ...a } of LATER_ARTICLES) {
     if (db.prepare(`SELECT 1 FROM app_meta WHERE key = ?`).get(marker)) continue;
     // draft: true = als Entwurf anlegen (nur der Betreiber sieht ihn und veröffentlicht ihn selbst im Editor)
-    const { draft, ...fields } = a;
-    if (!bySlugStmt.get(a.slug)) insertStmt.run({ ...fields, published: draft ? 0 : 1 });
+    const { draft, updateDraft, ...fields } = a;
+    const existing = bySlugStmt.get(a.slug);
+    if (!existing) insertStmt.run({ ...fields, published: draft ? 0 : 1 });
+    // neue Fassung eines per Deploy angelegten Entwurfs - nur solange er unveröffentlicht und unbearbeitet ist
+    // (sonst gingen Änderungen des Betreibers verloren)
+    else if (updateDraft && !existing.published && existing.created_at === existing.updated_at)
+      db.prepare(`UPDATE articles SET title = @title, summary = @summary, body = @body, category = @category, image = @image WHERE id = @id`).run({
+        ...fields,
+        id: existing.id,
+      });
     db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, '1')`).run(marker);
   }
 }

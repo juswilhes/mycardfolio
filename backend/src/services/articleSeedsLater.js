@@ -144,26 +144,66 @@ Wenn du wissen willst, ob sich das Aufreißen neuer Packs lohnt, lies [Ziehen od
 Alle Preise sind Cardmarket-Daten in Euro (bei teuren Karten zusätzlich TCGplayer), **unverbindlich und ohne Gewähr**. Sie ändern sich täglich und ersetzen keine Beratung. Wer eine teure Karte verkaufen will, sollte vorher aktuelle Verkäufe und Angebote auf dem Marktplatz seiner Wahl ansehen.`,
   },
   {
-    marker: "article_delta_reign_v1",
+    // v2 (Justus 04.12.2026): mehr Erzählung, Fokus auf Pull Rates, "englische Ausgabe", ohne Schlusshinweis.
+    // updateDraft: ersetzt den v1-Entwurf, solange er unveröffentlicht und nie im Editor bearbeitet wurde.
+    marker: "article_delta_reign_v2",
     draft: true, // Entwurf: Justus liest gegen und veröffentlicht selbst im Editor
+    updateDraft: true,
     slug: "delta-reign-wertvollste-karten-pull-rates-preisverfall",
-    title: "Delta Reign: Die wertvollsten Karten, Pull Rates und der Preisverfall",
+    title: "Ein Monat Delta Reign: Pull Rates, Preise und was ein Treffer kostet",
     category: "Analyse",
     image: "/news/cover-delta-reign.png",
     published_at: "2026-12-04",
     summary:
-      "Mega Rayquaza ex führt mit rund 245 €, doch seit dem Start hat Delta Reign ein Viertel an Wert verloren. Die wertvollsten Karten, die Pull Rates und ob sich das Display lohnt (englische Ausgabe).",
-    body: `> **Wichtig vorab:** Alle Preise in diesem Artikel beziehen sich auf die **englischen** Karten von Delta Reign. Auch Booster und Display sind die **englischen** Produkte (Display = englische Booster Box mit 36 Packs). Deutsche Karten und Displays (Delta-Herrschaft) können deutlich abweichen.
+      "Seit dem Start ist Delta Reign um ein Viertel billiger geworden, und die Mega Rayquaza ex steckt nur in etwa jedem 14. Display. Pull Rates, Preise und ob sich das Öffnen noch lohnt (englische Ausgabe).",
+    body: `> **Wichtig vorab:** Alle Preise in diesem Artikel beziehen sich auf die **englische Ausgabe** von Delta Reign, auch Booster und Display (englische Booster Box mit 36 Packs). Die deutsche Ausgabe (Delta-Herrschaft) kann deutlich abweichen. Stand: 4. Dezember 2026.
 
-## Kurz gesagt
+Vor knapp einem Monat, am 6. November, ist Delta Reign erschienen. Wie bei fast jedem neuen Set war die Aufregung groß: Alle wollten die neue **Mega Rayquaza ex** ziehen, und in den ersten Tagen wurde die Special Illustration Rare für rund **350 €** gehandelt.
 
-- Die wertvollste Karte ist **Mega Rayquaza ex** als Special Illustration Rare mit rund **245 €**.
-- Seit dem Erscheinen am 6. November 2026 sind die Preise deutlich gefallen: Die zehn wertvollsten Karten zusammen haben **rund ein Viertel** verloren, der Booster ebenfalls, das Display gut 10 %.
-- In etwa **jedem fünften Pack** steckt eine besondere Karte. Im Schnitt stecken in einem Pack aber nur Karten für rund **2,17 €**, bei einem Boosterpreis von **5,06 €**.
+Vier Wochen später ist es ruhiger geworden. Tausende Packs sind geöffnet, die ersten Karten verkauft, und die Preise haben sich ein gutes Stück tiefer eingependelt. Zeit für eine Zwischenbilanz: Wie oft stecken die guten Karten wirklich in den Packs? Was sind sie heute noch wert? Und lohnt es sich, jetzt noch Packs zu öffnen?
 
-## Die wertvollsten Karten
+## Was im ersten Monat passiert ist
 
-Stand 4. Dezember 2026, Klick auf eine Karte zeigt Preisverlauf und Details:
+Wir zeichnen die Preise von Delta Reign seit dem 9. November auf, drei Tage nach dem Start. Bis heute ist fast alles billiger geworden:
+
+- **Die zehn wertvollsten Karten zusammen:** von 821 € auf 624 € (**−24 %**)
+- **Booster:** von 6,62 € auf 5,06 € (**−24 %**)
+- **Booster Bundle:** von 40,73 € auf 35,19 € (**−14 %**)
+- **Display:** von 191,41 € auf 168,90 € (**−12 %**)
+
+Die Mega Rayquaza ex fiel von 348,75 € auf 244,64 € (**−30 %**). Die meisten Verluste gab es in den **ersten zwei Wochen**: Bis zum 21. November hatten die Top-10-Karten schon rund 20 % verloren, seit Anfang Dezember bewegen sie sich kaum noch.
+
+Überraschend ist das nicht. Vor dem Start sind die Karten knapp und die Erwartungen hoch. Sobald die Packs in den Läden liegen und viele Sammler gleichzeitig öffnen, kommen jeden Tag neue Einzelkarten auf den Markt. Wer verkaufen will, muss mit allen anderen Verkäufern mithalten, und die Preise rutschen. Eine Ausnahme ist **Raikou ex**: Die Karte lag zum Start bei rund 76 € und steht heute bei 79 €.
+
+Auch ältere Sets der Mega-Entwicklung sind in unseren Daten weiter gefallen. Der Wert ihrer zehn wertvollsten Karten seit dem 11. September 2026: **Pitch Black** −25 %, **Ascended Heroes** −24 %, **Perfect Order** −13 %, **Chaos Rising** −11 %. Ob und wann sich das dreht, kann niemand sicher sagen. Oft passiert es erst, wenn ein Set nicht mehr gedruckt wird.
+
+## Die Pull Rates: Wie oft steckt was im Pack?
+
+Der Preis ist nur die halbe Geschichte. Ob sich das Öffnen lohnt, hängt vor allem davon ab, **wie oft** die guten Karten im Pack stecken. Für Delta Reign gilt (irgendeine Karte der Seltenheit bzw. eine bestimmte):
+
+- **Double Rare:** 1 in 5 Packs, eine bestimmte 1 in 50
+- **Illustration Rare:** 1 in 9 Packs, eine bestimmte 1 in 126
+- **Ultra Rare:** 1 in 12 Packs, eine bestimmte 1 in 204
+- **Special Illustration Rare:** 1 in 80 Packs, eine bestimmte 1 in 480
+- **Mega Hyper Rare:** 1 in 1.000 Packs (es gibt nur eine)
+
+Daraus ergibt sich eine **Hit Rate von 19,6 %**: In etwa jedem fünften Pack steckt mindestens eine Illustration Rare, Ultra Rare, Special Illustration Rare oder Mega Hyper Rare (Double Rares zählen dabei nicht mit). Das ist Durchschnitt für die Mega-Entwicklung, die anderen Sets liegen bei 19 bis 20 %. Nur 30th Celebration war mit 32 % deutlich großzügiger. Was die Hit Rate genau bedeutet, erklärt unser Artikel [Hit Rate erklärt](/news/hit-rate-erklaert).
+
+## Was das für ein Display heißt
+
+Ein englisches Display hat 36 Packs. So wahrscheinlich ist es, darin **mindestens eine** Karte der jeweiligen Seltenheit zu finden:
+
+- **Illustration Rare:** 98,6 % (im Schnitt 4 Stück)
+- **Ultra Rare:** 95,6 % (im Schnitt 3 Stück)
+- **Special Illustration Rare:** 36,4 %, also nur in etwa **jedem dritten Display**
+- **eine bestimmte Special Illustration Rare**, z. B. die Mega Rayquaza ex: 7,2 %
+- **Mega Hyper Rare:** 3,5 %, also etwa in **jedem 28. Display**
+
+Heißt: Ein Display bringt fast sicher ein paar schöne Illustration Rares. Die Karte, die alle wollen, steckt aber nur in etwa **jedem 14. Display**.
+
+## Die Karten, um die es geht
+
+Das sind die wertvollsten Karten des Sets. Klick auf eine Karte zeigt Preisverlauf und Details:
 
 ![Mega Rayquaza ex · Special Illustration Rare · 138/103 · 244,64 €](/img/images.scrydex.com/pokemon/me6-138/small)(/database/delta-reign-138-mega-rayquaza-ex)
 ![Mega Rayquaza ex · Mega Hyper Rare · 141/103 · 178,27 €](/img/images.scrydex.com/pokemon/me6-141/small)(/database/delta-reign-141-mega-rayquaza-ex)
@@ -174,62 +214,26 @@ Stand 4. Dezember 2026, Klick auf eine Karte zeigt Preisverlauf und Details:
 
 Dahinter folgen [Mega Golisopod ex](/database/delta-reign-135-mega-golisopod-ex) (Mega-Tectass, 18,49 €), [Groudon](/database/delta-reign-111-groudon) (17,70 €), [Aarune](/database/delta-reign-139-aarune) (12,99 €) und [Kecleon](/database/delta-reign-117-kecleon) (12,03 €). Alle 141 Karten mit Preisen stehen auf der [Seite des Sets](/sets/delta-reign).
 
-Auffällig: Die goldene **Mega Hyper Rare** von Mega Rayquaza ist mit 1 zu 1.000 Packs die seltenste Karte im Set, kostet aber weniger als die Special Illustration Rare. Sammler zahlen hier offenbar eher für das Motiv als für die Seltenheit.
+## Was ein Treffer kostet
 
-## Der Preisverfall nach dem Erscheinen
+Jetzt wird es spannend: Wir legen die Pull Rates neben die Preise. Bei einem Boosterpreis von 5,06 € kostet ein Treffer im Schnitt:
 
-Wir zeichnen die Preise von Delta Reign seit dem 9. November auf, drei Tage nach dem Start. Seitdem (bis 4. Dezember):
+- **irgendeine Illustration Rare** (alle 9 Packs): 45,54 €, wert ist sie im Schnitt **6,97 €**
+- **irgendeine Ultra Rare** (alle 12 Packs): 60,72 €, wert im Schnitt **2,57 €**
+- **irgendeine Special Illustration Rare** (alle 80 Packs): 404,80 €, wert im Schnitt **65,90 €**
 
-- **Die zehn wertvollsten Karten zusammen:** von 821 € auf 624 € (**−24 %**)
-- **Booster:** von 6,62 € auf 5,06 € (**−24 %**)
-- **Booster Bundle:** von 40,73 € auf 35,19 € (**−14 %**)
-- **Display:** von 191,41 € auf 168,90 € (**−12 %**)
-
-Der größte Teil davon fiel in den **ersten zwei Wochen**: Bis zum 21. November hatten die Top-10-Karten schon rund 20 % verloren, seit Anfang Dezember bewegen sie sich kaum noch.
-
-Das ist bei neuen Sets eher die Regel als die Ausnahme. Vor dem Start sind die Karten knapp und die Erwartungen hoch. Sobald die Packs in den Läden liegen und Tausende Sammler gleichzeitig öffnen, kommen viele Einzelkarten auf den Markt, und wer verkaufen will, muss mit den anderen Verkäufern mithalten. Dazu kommen Nachdrucke, die das Angebot an Boostern und Displays weiter erhöhen.
-
-Auch ältere Sets der Mega-Entwicklung sind in unseren Daten weiter gefallen. Der Wert ihrer zehn wertvollsten Karten seit dem 11. September 2026:
-
-- **Pitch Black** (erschienen Juli 2026): −25 %
-- **Ascended Heroes** (Januar 2026): −24 %
-- **Perfect Order** (März 2026): −13 %
-- **Chaos Rising** (Mai 2026): −11 %
-
-Ob und wann sich das dreht, lässt sich nicht vorhersagen. Erfahrungsgemäß kann es sich ändern, wenn ein Set nicht mehr gedruckt wird und die Packs aus den Läden verschwinden. Eine Garantie dafür gibt es nicht.
-
-## Die Pull Rates
-
-So oft steckt eine Karte der jeweiligen Seltenheit im Pack (irgendeine bzw. eine bestimmte Karte):
-
-- **Double Rare:** 1 in 5 Packs, eine bestimmte 1 in 50
-- **Illustration Rare:** 1 in 9 Packs, eine bestimmte 1 in 126
-- **Ultra Rare:** 1 in 12 Packs, eine bestimmte 1 in 204
-- **Special Illustration Rare:** 1 in 80 Packs, eine bestimmte 1 in 480
-- **Mega Hyper Rare:** 1 in 1.000 Packs (es gibt nur eine)
-
-Daraus ergibt sich eine **Hit Rate von 19,6 %**: In etwa jedem fünften Pack steckt mindestens eine Illustration Rare, Ultra Rare, Special Illustration Rare oder Mega Hyper Rare (Double Rares zählen dabei nicht mit). Das liegt im Rahmen der anderen Mega-Sets (19 bis 20 %), nur 30th Celebration war mit 32 % deutlich großzügiger. Was die Hit Rate genau bedeutet, erklärt unser Artikel [Hit Rate erklärt](/news/hit-rate-erklaert).
+Für eine **bestimmte** Karte wird es noch deutlicher. Für eine 50-%-Chance auf die Mega Rayquaza ex braucht man **333 Packs** (gut 9 Displays), für 90 % schon **1.105 Packs** (fast 31 Displays). Selbst im günstigen Fall sind das über **1.500 €**, für eine Karte, die man einzeln für rund **245 €** bekommt. Für Raikou ex (79 €) gilt dieselbe Rechnung. Wer eine bestimmte Karte will, kauft sie fast immer günstiger einzeln. Wie man das für jede Karte selbst nachrechnet, steht in [Ziehen oder kaufen](/news/ziehen-oder-kaufen).
 
 ## Lohnt sich das Display?
 
-Ein englisches Display enthält 36 Packs. Rechnerisch stecken darin im Schnitt etwa:
+Rechnet man alle Pull Rates mit den heutigen Preisen zusammen, stecken in einem Pack im Schnitt besondere Karten für **2,17 €**. Für ein Display sind das rund **78 €**. Das Display kostet **168,90 €**, also 4,69 € je Pack und damit etwas weniger als der einzelne Booster für 5,06 €. Commons, Uncommons und Rares sind in den 2,17 € nicht eingerechnet, der echte Wert liegt also etwas höher. An den Displaypreis kommt er trotzdem nicht heran.
 
-- 7 Double Rares, 4 Illustration Rares und 3 Ultra Rares
-- **eine Special Illustration Rare in jedem zweiten Display**
-- die Mega Hyper Rare nur in etwa **jedem 28. Display**
+Zum Vergleich der Wert pro Pack in anderen Sets: Ascended Heroes 3,78 €, Phantasmal Flames 2,71 €, Mega Evolution 1,85 €, Pitch Black 1,52 €. Delta Reign liegt also im Mittelfeld.
 
-Nach aktuellen Preisen sind die besonderen Karten eines Packs im Schnitt **2,17 €** wert, für ein Display also rund 78 €. Das Display kostet **168,90 €**, je Pack 4,69 € und damit etwas weniger als der einzelne Booster für 5,06 €. Commons, Uncommons und Rares sind in den 2,17 € nicht eingerechnet, der echte Wert liegt also etwas höher. An den Displaypreis kommt er trotzdem nicht heran.
+## Einen Monat später: unser Fazit
 
-Zum Vergleich der Wert pro Pack in anderen Sets: Ascended Heroes 3,78 €, Phantasmal Flames 2,71 €, Mega Evolution 1,85 €, Pitch Black 1,52 €.
+Delta Reign ist kein schlechtes Set. Mit Mega Rayquaza ex hat es einen echten Star, und die Pull Rates sind so großzügig wie bei den anderen Mega-Sets. Wer öffnet, bekommt fast in jedem Display ein paar schöne Illustration Rares.
 
-## Ziehen oder kaufen?
-
-Für eine bestimmte Special Illustration Rare braucht man im Schnitt 480 Packs. Für die **Mega Rayquaza ex** wären das rund 13 Displays, also über **2.200 €**. Einzeln kostet die Karte rund **245 €**. Für Raikou ex (79 €) ist die Rechnung noch deutlicher. Wer eine bestimmte Karte will, kauft sie fast immer günstiger einzeln. Wie man das selbst nachrechnet, steht in [Ziehen oder kaufen](/news/ziehen-oder-kaufen).
-
-Packs öffnen lohnt sich vor allem wegen des Spaßes. Wer nach dem Preisverfall der ersten Wochen einsteigt, zahlt heute für Booster und Display spürbar weniger als zum Start.
-
-## Hinweis
-
-Alle Preise beziehen sich auf die **englischen** Karten und das **englische** Display. Sie stammen von Cardmarket (bei Karten ab 3 € und bei Booster und Display gemittelt mit dem US-Marktpreis von TCGplayer), Stand 4. Dezember 2026, **unverbindlich und ohne Gewähr**. Die Pull Rates beruhen auf Auswertungen geöffneter Packs, offizielle Zahlen gibt es nicht. Dieser Artikel ist **keine Anlageberatung**.`,
+Wer aber auf die eine große Karte hofft, braucht viel Glück: Die Mega Rayquaza ex steckt nur in etwa jedem 14. Display. Und wer erst jetzt einsteigt, hat einen Vorteil: Booster und Display sind heute ein gutes Stück günstiger als zum Start, und die Einzelkarten auch.`,
   },
 ];
