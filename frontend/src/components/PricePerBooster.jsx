@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { getPricePerBooster, getPricePerBoosterHistory } from "../api.js";
-import { eur, formatDate } from "../lib/format.js";
+import { eur, formatDate, pctSigned } from "../lib/format.js";
 import { glow, tooltipStyle } from "../lib/chartFx.jsx";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, highestFirst } from "../lib/chartRange.js";
@@ -221,6 +221,7 @@ const KINDS = [
   { id: "display", label: "Display", key: "displayCatalogId" },
 ];
 const DEFAULT_SETS = 6;
+const monthLabel = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("de-DE", { month: "short", year: "2-digit" });
 const dayLabel = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "short" });
 
 function PriceChart({ rows }) {
@@ -284,6 +285,34 @@ function PriceChart({ rows }) {
   }, [visible, hist, kind, range]);
   const firstDay = data[0]?.day;
 
+  // Monatliche Veränderung in % (Justus 04.12.2026: "genau so ein Balkendiagramm wie bei Top-Karten"): letzter Preis
+  // des Monats gegen den letzten des Vormonats; im ersten Monat gegen den ersten Preis (Teilmonat, mit *)
+  const monthData = useMemo(() => {
+    const fromMonth = new Date(Date.now() - rangeDays(range) * 86400000).toISOString().slice(0, 7);
+    const byMonth = new Map();
+    for (const s of visible) {
+      const first = new Map();
+      const last = new Map();
+      for (const p of hist[s.id]?.[kind] ?? []) {
+        const m = p.day.slice(0, 7);
+        if (!first.has(m)) first.set(m, p.cents);
+        last.set(m, p.cents);
+      }
+      const months = [...last.keys()];
+      months.forEach((m, i) => {
+        if (m < fromMonth) return;
+        const base = i > 0 ? last.get(months[i - 1]) : first.get(m);
+        if (!(base > 0)) return;
+        if (!byMonth.has(m)) byMonth.set(m, { month: m });
+        byMonth.get(m)[s.id] = (last.get(m) / base - 1) * 100;
+        if (i === 0) byMonth.get(m).partial = true;
+      });
+    }
+    return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month));
+  }, [visible, hist, kind, range]);
+  const nameOf = (id) => visible.find((s) => s.id === id)?.name;
+  const monthTick = (m) => `${monthLabel(m)}${monthData.find((x) => x.month === m)?.partial ? "*" : ""}`;
+
   return (
     <div className="mb-2">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -313,9 +342,34 @@ function PriceChart({ rows }) {
           </LineChart>
         </ResponsiveContainer></div>
       )}
+      {visible.length > 0 && monthData.length > 0 && (
+        <>
+          <h3 className="text-xs text-subtle mt-6 mb-1">Monatliche Veränderung {k.label} in %</h3>
+          <div className="h-72 sm:h-[440px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+                <XAxis dataKey="month" stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={monthTick} />
+                <YAxis width={72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => pctSigned(v)} />
+                <ReferenceLine y={0} stroke="var(--line)" />
+                <Tooltip
+                  cursor={{ fill: "var(--line)", opacity: 0.3 }}
+                  contentStyle={tooltipStyle}
+                  labelStyle={{ color: "var(--subtle)" }}
+                  labelFormatter={(m) => `${monthLabel(m)}${monthData.find((x) => x.month === m)?.partial ? " (Teilmonat)" : ""}`}
+                  formatter={(v, _n, item) => [pctSigned(v), nameOf(item.dataKey)]}
+                />
+                {visible.map((s) => (
+                  <Bar key={s.id} dataKey={s.id} fill={colorOf.get(s.id)} radius={[3, 3, 3, 3]} style={glow(colorOf.get(s.id), 4)} maxBarSize={28} />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </>
+      )}
       {firstDay && (
         <p className="text-[11px] text-subtle mt-1">
           {k.label}-Preise je Tag seit {formatDate(firstDay)} – der Verlauf wird mit jeder Nacht länger. Sets ohne {k.label} sind in der Auswahl ausgegraut.
+          {monthData.length > 0 && " * = Teilmonat (Veränderung ab dem ersten Preis im Monat)."}
         </p>
       )}
     </div>
