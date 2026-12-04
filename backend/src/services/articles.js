@@ -97,7 +97,9 @@ const setImageIfMissingStmt = db.prepare(`UPDATE articles SET image = ? WHERE sl
 export function seedLaterArticles() {
   for (const { marker, ...a } of LATER_ARTICLES) {
     if (db.prepare(`SELECT 1 FROM app_meta WHERE key = ?`).get(marker)) continue;
-    if (!bySlugStmt.get(a.slug)) insertStmt.run({ ...a, published: 1 });
+    // draft: true = als Entwurf anlegen (nur der Betreiber sieht ihn und veröffentlicht ihn selbst im Editor)
+    const { draft, ...fields } = a;
+    if (!bySlugStmt.get(a.slug)) insertStmt.run({ ...fields, published: draft ? 0 : 1 });
     db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, '1')`).run(marker);
   }
 }

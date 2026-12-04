@@ -28,6 +28,8 @@ function inline(text, key) {
   return out;
 }
 
+const IMAGE_LINE = /^!\[([^\]]*)\]\((\/(?!\/)[^)\s]+)\)(?:\((\/(?!\/)[^)\s]+)\))?$/;
+
 export default function Prose({ text }) {
   const blocks = String(text ?? "").replace(/\r\n/g, "\n").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return (
@@ -39,6 +41,26 @@ export default function Prose({ text }) {
         }
         if (block.startsWith("## ")) {
           return <h2 key={i} className="text-lg font-semibold mt-8 mb-2">{inline(block.slice(3), i)}</h2>;
+        }
+        // Bilder (Justus 04.12.2026, Artikel mit Kartenbildern): Zeilen "![Bildtext](/img/...)" oder mit Ziel
+        // "![Bildtext](/img/...)(/database/...)"; ein Absatz nur aus Bildern wird ein Raster. Nur Bilder vom eigenen
+        // Server (Datenschutz: keine fremden Bild-Server im Browser).
+        const images = lines.map((l) => l.match(IMAGE_LINE));
+        if (images.every(Boolean)) {
+          return (
+            <div key={i} className="grid grid-cols-2 sm:grid-cols-3 gap-4 my-6">
+              {images.map((m, j) => {
+                const [, caption, src, to] = m;
+                const figure = (
+                  <figure>
+                    <img src={src} alt={caption} loading="lazy" width={245} height={342} className="w-full h-auto rounded-2xl border border-line shadow-sm" />
+                    <figcaption className="text-xs text-subtle mt-1.5 leading-snug">{inline(caption, `${i}-${j}`)}</figcaption>
+                  </figure>
+                );
+                return to ? <Link key={j} to={to} className="group">{figure}</Link> : <div key={j}>{figure}</div>;
+              })}
+            </div>
+          );
         }
         if (lines.every((l) => l.startsWith("- "))) {
           return (
