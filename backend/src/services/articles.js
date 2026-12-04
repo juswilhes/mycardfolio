@@ -101,11 +101,12 @@ export function seedLaterArticles() {
     const { draft, updateDraft, ...fields } = a;
     const existing = bySlugStmt.get(a.slug);
     if (!existing) insertStmt.run({ ...fields, published: draft ? 0 : 1 });
-    // neue Fassung eines per Deploy angelegten Entwurfs - nur solange er unveröffentlicht und unbearbeitet ist
+    // neue Fassung eines per Deploy angelegten Entwurfs (mit draft: false zugleich veröffentlicht) - nur solange er unveröffentlicht und unbearbeitet ist
     // (sonst gingen Änderungen des Betreibers verloren)
     else if (updateDraft && !existing.published && existing.created_at === existing.updated_at)
-      db.prepare(`UPDATE articles SET title = @title, summary = @summary, body = @body, category = @category, image = @image WHERE id = @id`).run({
+      db.prepare(`UPDATE articles SET title = @title, summary = @summary, body = @body, category = @category, image = @image, published = @published WHERE id = @id`).run({
         ...fields,
+        published: draft ? 0 : 1,
         id: existing.id,
       });
     db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, '1')`).run(marker);

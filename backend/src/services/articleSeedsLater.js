@@ -144,10 +144,10 @@ Wenn du wissen willst, ob sich das Aufreißen neuer Packs lohnt, lies [Ziehen od
 Alle Preise sind Cardmarket-Daten in Euro (bei teuren Karten zusätzlich TCGplayer), **unverbindlich und ohne Gewähr**. Sie ändern sich täglich und ersetzen keine Beratung. Wer eine teure Karte verkaufen will, sollte vorher aktuelle Verkäufe und Angebote auf dem Marktplatz seiner Wahl ansehen.`,
   },
   {
-    // v3: Überschrift "Die wertvollsten Karten des Sets". v2 (Justus 04.12.2026): mehr Erzählung, Fokus auf Pull Rates, "englische Ausgabe", ohne Schlusshinweis.
+    // v4: veröffentlicht. v3: Überschrift "Die wertvollsten Karten des Sets". v2 (Justus 04.12.2026): mehr Erzählung, Fokus auf Pull Rates, "englische Ausgabe", ohne Schlusshinweis.
     // updateDraft: ersetzt den v1-Entwurf, solange er unveröffentlicht und nie im Editor bearbeitet wurde.
-    marker: "article_delta_reign_v3",
-    draft: true, // Entwurf: Justus liest gegen und veröffentlicht selbst im Editor
+    marker: "article_delta_reign_v4",
+    draft: false, // v4: Justus 04.12.2026 "dann veröffentlichen"
     updateDraft: true,
     slug: "delta-reign-wertvollste-karten-pull-rates-preisverfall",
     title: "Ein Monat Delta Reign: Pull Rates, Preise und was ein Treffer kostet",
