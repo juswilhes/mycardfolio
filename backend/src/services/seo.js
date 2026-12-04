@@ -5,6 +5,8 @@ import { getArticleBySlug, listPublishedArticles } from "./articles.js";
 import { nicknamesOf } from "./cardNicknames.js";
 import { slugOfCard, resolveCardParam, rebuildCardSlugs } from "./cardSlugs.js";
 import { analysis } from "./analysisCache.js";
+import { cardInsights } from "./cardInsights.js";
+import { sealedOfCard } from "./sealedCatalog.js";
 
 // Meta-Tags pro Seite (Titel, Beschreibung, canonical, Vorschaubild) und die
 // Sitemap. Die App ist eine Single-Page-App: ohne dieses Einsetzen auf dem
@@ -32,6 +34,56 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
 const wrap = (inner) => `<div class="px-6 py-8 max-w-5xl mx-auto">${inner}</div>`;
 const dateDe = (iso) => new Date(iso).toLocaleDateString("de-DE");
+const pctDe = (v) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+const TYPE_DE = {
+  Grass: "Pflanze", Fire: "Feuer", Water: "Wasser", Lightning: "Elektro", Psychic: "Psycho", Fighting: "Kampf",
+  Darkness: "Finsternis", Metal: "Metall", Fairy: "Fee", Dragon: "Drache", Colorless: "Farblos",
+};
+const parseJson = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+
+// Eigener Text je Karte (Justus 04.12.2026, Google-Sichtbarkeit): Platz im Set, Preisentwicklung, Steckbrief,
+// weitere Karten desselben Pokémon - dieselben Angaben zeigt die Kartenseite selbst (CardInfo.jsx, "insights").
+function cardFactsHtml(c, ins, label) {
+  let html = "";
+  const setPath = `/sets/${encodeURIComponent(slugOfSet(c.set_id))}`;
+  if (ins?.rank) {
+    html += `<p>Nach aktuellem Wert liegt die Karte auf <strong>Platz ${ins.rank.position} von ${ins.rank.of}</strong> bepreisten Karten im Set ${link(setPath, c.set_name)}.</p>`;
+  }
+  if (ins?.high) {
+    const ch = [[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]]
+      .filter(([d]) => ins.change[d] != null)
+      .map(([d, l]) => `${l}: ${pctDe(ins.change[d])}`);
+    html +=
+      `<h2>Preisentwicklung von ${esc(label)}</h2>` +
+      `<p>Seit ${dateDe(ins.since)} lag der Wert zwischen ${esc(eur(ins.low.price))} (${dateDe(ins.low.day)}) und ${esc(eur(ins.high.price))} (${dateDe(ins.high.day)}).${
+        ch.length ? ` Veränderung – ${ch.join(", ")}.` : ""
+      }</p>`;
+  }
+  const types = (parseJson(c.types) ?? []).map((t) => TYPE_DE[t] ?? t).join("/");
+  const attacks = (parseJson(c.attacks) ?? []).map((a) => `${a.name}${a.damage ? ` (${a.damage})` : ""}`);
+  const abilities = (parseJson(c.abilities) ?? []).map((a) => a.name);
+  const items = [
+    ["Set", link(setPath, c.set_name)],
+    ["Kartennummer", esc(c.number)],
+    ["Seltenheit", c.rarity && esc(c.rarity)],
+    ["Kartentyp", [c.supertype, types].filter(Boolean).map(esc).join(" · ")],
+    ["KP", c.hp && esc(c.hp)],
+    ["Entwickelt sich aus", c.evolves_from && esc(c.evolves_from)],
+    ["Fähigkeit", abilities.length && esc(abilities.join(", "))],
+    ["Attacken", attacks.length && esc(attacks.join(", "))],
+    ["Illustrator", c.artist && link(`/illustrator/${encodeURIComponent(c.artist)}`, c.artist)],
+  ].filter(([, v]) => v);
+  html += `<h2>Steckbrief</h2><ul>${items.map(([k, v]) => `<li>${k}: ${v}</li>`).join("")}</ul>`;
+  const sealed = sealedOfCard(c.external_id);
+  if (sealed.length) html += `<h2>Liegt diesen Sealed-Produkten bei</h2><ul>${sealed.map((p) => `<li>${link(`/sealed/${p.id}`, p.name)}</li>`).join("")}</ul>`;
+  if (ins?.related?.cards.length) {
+    html +=
+      `<h2>Weitere Karten dieses Pokémon</h2><ul>${ins.related.cards
+        .map((r) => `<li>${link(`/database/${encodeURIComponent(r.slug)}`, `${r.name_de || r.name} – ${r.set_name} ${r.number}`)}: ${esc(eur(r.price))}</li>`)
+        .join("")}</ul>`;
+  }
+  return html;
+}
 const crumbs = (items) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
@@ -97,8 +149,59 @@ const PRIVATE_PAGES = new Set([
   "/sammlung", "/verkauft", "/analyse", "/statistik", "/konto", "/orden", "/watchlist", "/add", "/abmelden",
 ]);
 
+// --- Welche Seiten Google sehen soll (Justus 04.12.2026) --------------------------------------------------
+// 21.000 fast gleiche Kartenseiten: Google indexierte die Hälfte nicht und zeigte die Seite kaum noch. Deshalb nur
+// noch Seiten mit Aussicht auf Suchanfragen bei Google (index + Sitemap); alle anderen bleiben für Besucher
+// erreichbar, aber "noindex". Bei Google: Karten ab INDEX_MIN_PRICE, die Top 10 jedes Sets, alle Karten aus Sets
+// der letzten INDEX_RECENT_DAYS (neue Karten brachten die meisten Impressionen), Karten mit Spitznamen und die
+// Seiten, die laut Search Console (3 Monate bis 02.12.2026) Klicks oder mind. 10 Impressionen hatten.
+const INDEX_MIN_PRICE = 10;
+const INDEX_TOP_IN_SET = 10;
+const INDEX_RECENT_DAYS = 365;
+const INDEX_MIN_ARTIST_CARDS = 30;
+const KEEP_CARDS = new Set([
+  // Klicks
+  "neo-revelation-65-shining-gyarados", "30th-celebration-064-mewtwo-ex", "30th-celebration-109-salamence-ex",
+  "fusion-strike-251-mew-v", "swsh-black-star-promos-swsh304-arcanine", "fusion-strike-271-gengar-vmax",
+  "xy-black-star-promos-xy131-pansear", "mep-black-star-promos-108-espeon-ex", "pop-series-6-4-pachirisu",
+  "aquapolis-29-primeape", "nintendo-black-star-promos-10-mudkip", "black-bolt-57-sandile",
+  "mep-black-star-promos-120-celebratory-fanfare", "swsh-black-star-promos-swsh224-melmetal-v", "skyridge-150-kabutops",
+  "flashfire-3-butterfree", "team-rocket-returns-104-rocket-s-snorlax-ex", "team-up-165-gengar-mimikyu-gx",
+  "neo-genesis-63-ledyba", "bw-black-star-promos-bw66-ninetales", "evolving-skies-92-lycanroc-vmax",
+  "swsh-black-star-promos-swsh072-vaporeon",
+  // mind. 10 Impressionen
+  "mep-black-star-promos-101-nidorina", "30th-celebration-158-mew-ex", "mep-black-star-promos-097-articuno",
+  "noble-victories-6-dwebble", "30th-celebration-154-gengar-ex", "bw-black-star-promos-bw74-giratina",
+  "mep-black-star-promos-107-pikachu-ex", "mep-black-star-promos-091-mega-dragonite-ex", "mep-black-star-promos-099-greninja-ex",
+  "30th-celebration-139-alolan-meowth", "dragon-majesty-3-charizard", "mep-black-star-promos-089-mega-zeraora-ex",
+  "mep-black-star-promos-090-mega-darkrai-ex", "30th-celebration-070-espeon-ex", "mega-evolution-energy-012-basic-lightning-energy",
+  "mep-black-star-promos-100-sylveon-ex", "mep-black-star-promos-038-charmander", "30th-celebration-150-pikachu-ex",
+  "30th-celebration-047-pikachu",
+]);
+const KEEP_ARTISTS = new Set(["chibi", "dom"]);
+const setDatesStmt = db.prepare(`SELECT id, release_date FROM card_sets`);
+let recentSets = null;
+function refreshRecentSets() {
+  const cut = new Date(Date.now() - INDEX_RECENT_DAYS * 86400000).toISOString().slice(0, 10);
+  // release_date steht teils als "2026/11/06"
+  recentSets = new Set(setDatesStmt.all().filter((r) => r.release_date && r.release_date.replaceAll("/", "-") >= cut).map((r) => r.id));
+}
+export function cardIndexable(externalId, setId) {
+  if (!recentSets) refreshRecentSets();
+  const { prices, ranks } = analysis("cardRanks") ?? { prices: {}, ranks: {} };
+  return (
+    (prices[externalId] ?? 0) >= INDEX_MIN_PRICE ||
+    (ranks[externalId]?.[0] ?? Infinity) <= INDEX_TOP_IN_SET ||
+    recentSets.has(setId) ||
+    nicknamesOf(externalId).length > 0 ||
+    KEEP_CARDS.has(slugOfCard(externalId))
+  );
+}
+const artistIndexable = (name, n) => n >= INDEX_MIN_ARTIST_CARDS || KEEP_ARTISTS.has(name.toLowerCase());
+
 const cardStmt = db.prepare(`
-  SELECT external_id, name, name_de, set_id, set_name, number, rarity, artist, image_large, image_small
+  SELECT external_id, name, name_de, set_id, set_name, number, rarity, artist, image_large, image_small,
+    supertype, types, hp, evolves_from, abilities, attacks
   FROM cards WHERE external_id = ?
 `);
 const setStmt = db.prepare(`SELECT id, name, total, printed_total, release_date, logo FROM card_sets WHERE id = ?`);
@@ -130,25 +233,23 @@ export function metaFor(rawPath) {
     const description =
       (nick ? `„${nick}": ` : "") +
       (price != null
-        ? `Wie viel ist ${label} (${c.set_name}, Nr. ${c.number}) wert? Aktueller Cardmarket-Wert: ${eur(price)}${c.rarity ? ` · ${c.rarity}` : ""}. Mit Preisverlauf und Ø 30 Tage.`
+        ? `Wie viel ist ${label} (${c.set_name}, Nr. ${c.number}) wert? Aktueller Cardmarket-Wert: ${eur(price)}${c.rarity ? ` · ${c.rarity}` : ""}. Mit Preisverlauf, Höchst- und Tiefstwert.`
         : `${label} aus dem Pokémon-Set ${c.set_name}, Nr. ${c.number}${c.rarity ? `, Seltenheit ${c.rarity}` : ""}. Mit Kartendaten und Preisverlauf.`);
     const when = trend?.fetched_at ? ` (Cardmarket, Stand ${dateDe(trend.fetched_at)})` : "";
+    const ins = cardInsights(c.external_id);
     const body = wrap(
       `<nav>${link("/", "Start")} › ${link("/sets", "Alle Karten")} › ${link(setPath, c.set_name)}</nav>` +
         `<h1>${nick ? `${esc(nick)}: ` : ""}${esc(label)} – ${esc(c.set_name)} ${esc(c.number)}: Wert und Preis</h1>` +
         (nick ? `<p>Unter Sammlern ist die Karte als „${esc(nick)}" bekannt.</p>` : "") +
         (price != null
-          ? `<p>${esc(label)} aus dem Pokémon-Set ${esc(c.set_name)} (Nr. ${esc(c.number)}) ist aktuell etwa <strong>${esc(eur(price))}</strong> wert${esc(when)}.${
-              trend.avg30 != null ? ` Der Durchschnitt der letzten 30 Tage liegt bei ${esc(eur(trend.avg30))}.` : ""
-            }</p>`
+          ? `<p>${esc(label)} aus dem Pokémon-Set ${esc(c.set_name)} (Nr. ${esc(c.number)}) ist aktuell etwa <strong>${esc(eur(price))}</strong> wert${esc(when)}.</p>`
           : `<p>Für ${esc(label)} aus dem Pokémon-Set ${esc(c.set_name)} liegt aktuell kein Preis vor.</p>`) +
-        `<ul><li>Set: ${link(setPath, c.set_name)}</li><li>Kartennummer: ${esc(c.number)}</li>${c.rarity ? `<li>Seltenheit: ${esc(c.rarity)}</li>` : ""}${
-          c.artist ? `<li>Illustrator: ${link(`/illustrator/${encodeURIComponent(c.artist)}`, c.artist)}</li>` : ""
-        }</ul>` +
+        cardFactsHtml(c, ins, label) +
         `<p>Die Preise stammen von Cardmarket und werden jede Nacht aktualisiert. Auf der Seite siehst du den Preisverlauf und kannst die Karte zu deiner Sammlung hinzufügen.</p>`
     );
     return {
       ...base,
+      robots: cardIndexable(c.external_id, c.set_id),
       title: titled(`${nick ? `${nick}: ` : ""}${label} Wert & Preis – ${c.set_name} ${c.number}`),
       description: shorten(description, 200),
       image: c.image_large || c.image_small || DEFAULT_IMAGE,
@@ -232,6 +333,7 @@ export function metaFor(rawPath) {
     if (!n) return { ...base, robots: false, missing: true };
     return {
       ...base,
+      robots: artistIndexable(name, n),
       title: shorten(`Pokémon-Karten von ${name} – Illustrator | ${SITE_NAME}`, 70),
       description: `${n} Pokémon-Karte${n === 1 ? "" : "n"} des Illustrators ${name} mit aktuellen Cardmarket-Preisen.`,
     };
@@ -297,22 +399,23 @@ export function renderIndex(html, meta) {
 }
 
 // --- Sitemap ---------------------------------------------------------------
-// Alle öffentlichen Seiten: feste Seiten, jedes Set, jede Karte, jeder
-// Illustrator. Wird nur im Nachtlauf (und beim Start) neu gebaut, nicht pro Abruf.
+// Alle öffentlichen Seiten, die Google sehen soll: feste Seiten, jedes Set, Artikel, Karten und Illustratoren
+// nach der Regel oben (cardIndexable/artistIndexable). Wird nur im Nachtlauf (und beim Start) neu gebaut, nicht pro Abruf.
 const allSetsStmt = db.prepare(`SELECT id FROM card_sets ORDER BY release_date DESC`);
-const allCardsStmt = db.prepare(`SELECT external_id FROM cards`);
-const allArtistsStmt = db.prepare(`SELECT DISTINCT artist FROM cards WHERE artist IS NOT NULL AND artist != ''`);
+const allCardsStmt = db.prepare(`SELECT external_id, set_id FROM cards`);
+const allArtistsStmt = db.prepare(`SELECT artist, COUNT(*) AS n FROM cards WHERE artist IS NOT NULL AND artist != '' GROUP BY artist`);
 
 let sitemapXml = null;
 
 export function rebuildSitemap() {
   rebuildSetSlugs(); // neue Sets seit dem letzten Nachtlauf bekommen ihren Slug
   rebuildCardSlugs(); // ... und neue Karten
+  refreshRecentSets();
   const urls = Object.keys(PUBLIC_PAGES).map((p) => p);
   for (const s of allSetsStmt.all()) urls.push(`/sets/${encodeURIComponent(slugOfSet(s.id))}`);
   for (const a of listPublishedArticles(500)) urls.push(`/news/${encodeURIComponent(a.slug)}`);
-  for (const a of allArtistsStmt.all()) urls.push(`/illustrator/${encodeURIComponent(a.artist)}`);
-  for (const c of allCardsStmt.all()) urls.push(`/database/${encodeURIComponent(slugOfCard(c.external_id))}`);
+  for (const a of allArtistsStmt.all()) if (artistIndexable(a.artist, a.n)) urls.push(`/illustrator/${encodeURIComponent(a.artist)}`);
+  for (const c of allCardsStmt.all()) if (cardIndexable(c.external_id, c.set_id)) urls.push(`/database/${encodeURIComponent(slugOfCard(c.external_id))}`);
   const body = urls.map((u) => `  <url><loc>${esc(SITE_URL + u)}</loc></url>`).join("\n");
   sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
   console.log(`[seo] Sitemap neu gebaut (${urls.length} Seiten).`);

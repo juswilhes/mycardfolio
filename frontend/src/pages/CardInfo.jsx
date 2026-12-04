@@ -21,8 +21,19 @@ import ZoomableCardImage from "../components/ZoomableCardImage.jsx";
 import SellDialog from "../components/SellDialog.jsx";
 import SaleCelebrationAnimation from "../components/SaleCelebrationAnimation.jsx";
 import { reportError } from "../lib/reportError.js";
+import { eur, formatDate } from "../lib/format.js";
+import { cardPath } from "../lib/paths.js";
 
 const fmt = (n) => `${Number(n).toFixed(2)} €`;
+
+// Deutscher Name nur, wenn er sich wirklich unterscheidet (wie seo.js) - Titel und Überschrift wie im Server-HTML,
+// sonst ersetzt die App den deutschen Suchtitel durch den englischen (Justus 04.12.2026, Google-Sichtbarkeit)
+const plainName = (n) => n.toLowerCase().replace(/[-s]+/g, " ");
+const germanName = (card) => (card.name_de && plainName(card.name_de) !== plainName(card.name) ? card.name_de : null);
+const TYPE_DE = {
+  Grass: "Pflanze", Fire: "Feuer", Water: "Wasser", Lightning: "Elektro", Psychic: "Psycho", Fighting: "Kampf",
+  Darkness: "Finsternis", Metal: "Metall", Fairy: "Fee", Dragon: "Drache", Colorless: "Farblos",
+};
 
 // Hängt eine Abfrage, half bisher nur Neuladen (Justus 05.11.2026): nach kurzer Wartezeit selbst neu versuchen.
 // Jeder Fehlversuch wird gemeldet, damit sich die Ursache in den Fehlerberichten zeigt.
@@ -79,7 +90,11 @@ export default function CardInfo() {
   const [celebration, setCelebration] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [entriesBusy, setEntriesBusy] = useState(false);
-  usePageTitle(card ? `${card.nicknames?.length ? `${card.nicknames.join(" / ")}: ` : ""}${card.name} (${card.set_name} ${card.number}) – Preis & Verlauf | mycardfolio` : null);
+  usePageTitle(
+    card
+      ? `${card.nicknames?.length ? `${card.nicknames.join(" / ")}: ` : ""}${germanName(card) ? `${germanName(card)} (${card.name})` : card.name} Wert & Preis – ${card.set_name} ${card.number} | mycardfolio`
+      : null
+  );
 
   const loadEntries = useCallback(() => {
     if (!user || !externalId) return setEntries([]);
@@ -194,7 +209,9 @@ export default function CardInfo() {
   }
   if (!card) return <p className="text-subtle text-sm">Lade Kartendetails …</p>;
 
-  const kartentyp = [card.supertype, (card.types ?? []).join("/")].filter(Boolean).join(" · ");
+  const kartentyp = [card.supertype, (card.types ?? []).map((t) => TYPE_DE[t] ?? t).join("/")].filter(Boolean).join(" · ");
+  const german = germanName(card);
+  const ins = card.insights;
 
   const facts = [
     ["Seltenheit", card.rarity],
@@ -203,6 +220,10 @@ export default function CardInfo() {
     ["Erscheinungsjahr", card.year],
     ["Set", card.set_name],
     ["Pokédex-Nr.", (card.national_pokedex ?? []).join(", ")],
+    ["KP", card.hp],
+    ["Entwickelt sich aus", card.evolves_from],
+    ["Fähigkeit", (card.abilities ?? []).map((a) => a.name).join(", ")],
+    ["Attacken", (card.attacks ?? []).map((a) => `${a.name}${a.damage ? ` (${a.damage})` : ""}`).join(", ")],
   ].filter(([, v]) => v);
 
   const price = card.latest_price?.price ?? null;
@@ -235,8 +256,9 @@ export default function CardInfo() {
           className="w-52 rounded-2xl shadow-sm"
         />
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{card.name}</h1>
+          <h1 className="text-2xl font-semibold">{german ?? card.name}</h1>
           <p className="text-subtle text-sm mt-1">
+            {german ? `${card.name} · ` : ""}
             {card.set_name}
             {card.number ? ` · #${card.number}` : ""}
           </p>
@@ -303,6 +325,8 @@ export default function CardInfo() {
         card={card}
         history={history}
       />
+
+      <CardInsights card={card} ins={ins} label={german ?? card.name} />
 
       {entries && entries.length > 0 && (
         <div className="mt-10">
@@ -451,6 +475,65 @@ export default function CardInfo() {
       )}
       {celebration && (
         <SaleCelebrationAnimation {...celebration} onDone={() => { setCelebration(null); navigate("/verkauft"); }} />
+      )}
+    </div>
+  );
+}
+
+// Eigene Angaben je Karte (Platz im Set, Spanne im Jahr, weitere Karten des Pokémon) - dieselben wie im
+// Server-HTML für Suchmaschinen (backend/services/cardInsights.js, seo.js)
+function CardInsights({ card, ins, label }) {
+  if (!ins) return null;
+  const setPath = ins.rank ? `/sets/${ins.rank.setSlug}` : null;
+  return (
+    <div className="mt-10">
+      {(ins.rank || ins.high) && (
+        <>
+          <h2 className="text-sm font-medium mb-2">Auf einen Blick</h2>
+          <div className="text-sm space-y-1 mb-8 max-w-3xl">
+            {ins.rank && (
+              <p>
+                Nach aktuellem Wert liegt {label} auf <strong>Platz {ins.rank.position} von {ins.rank.of}</strong> bepreisten Karten im
+                Set{" "}
+                <Link to={setPath} className="underline hover:text-ink">
+                  {card.set_name}
+                </Link>
+                .
+              </p>
+            )}
+            {ins.high && (
+              <p>
+                Seit {formatDate(ins.since)} lag der Wert zwischen <span className="font-mono">{eur(ins.low.price)}</span> (
+                {formatDate(ins.low.day)}) und <span className="font-mono">{eur(ins.high.price)}</span> ({formatDate(ins.high.day)}).
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      {ins.related?.cards.length > 0 && (
+        <>
+          <h2 className="text-sm font-medium mb-3">Weitere Karten dieses Pokémon</h2>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+            {ins.related.cards.map((r) => (
+              <Link key={r.external_id} to={cardPath(r)} className="group text-xs">
+                <img
+                  src={r.image_small}
+                  alt={`${r.name} (${r.set_name})`}
+                  loading="lazy"
+                  width={245}
+                  height={342}
+                  className="w-full h-auto rounded-2xl border border-line shadow-sm mb-1"
+                />
+                <p className="truncate">{r.name_de || r.name}</p>
+                <p className="text-subtle truncate">
+                  {r.set_name}
+                  {r.year ? ` · ${r.year}` : ""}
+                </p>
+                <p className="font-mono">{eur(r.price)}</p>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

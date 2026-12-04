@@ -16,6 +16,7 @@ import {
 import { cardmarketLink } from "../services/cardmarketLinks.js";
 import { analysis } from "../services/analysisCache.js";
 import { sealedOfCard } from "../services/sealedCatalog.js";
+import { cardInsights } from "../services/cardInsights.js";
 import { resolveCardParam } from "../services/cardSlugs.js";
 import { authRequired } from "../middleware/auth.js";
 import { isOperatorUser } from "../lib/admin.js";
@@ -71,6 +72,7 @@ router.get("/external/:externalId", async (req, res) => {
       cardmarket_updated: dbMeta?.cardmarket_updated ?? null,
       cardmarket_url: cardmarketLink(dbMeta ?? local),
       sealed_products: sealedOfCard(externalId), // Promo-Karte: in welchen Sealed-Produkten sie beiliegt (sonst leer)
+      insights: cardInsights(externalId), // Platz im Set, Höchst-/Tiefstwert, Veränderung, weitere Karten des Pokémon
     });
   }
 
