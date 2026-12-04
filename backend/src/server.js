@@ -30,6 +30,7 @@ import { catchUpSealedPrices } from "./services/sealedPrices.js";
 import { catchUpSealedCatalog } from "./services/sealedCatalog.js";
 import { catchUpGermanSetNames } from "./services/setNamesDe.js";
 import { seedStarterArticles, seedLaterArticles } from "./services/articles.js";
+import { seedPullRates } from "./services/pullRateSeeds.js";
 import { catchUpVariantFlags } from "./services/variantFlags.js";
 import { catchUpMissingPrices } from "./services/setPriceBackfill.js";
 import { catchUpGuidePrices, cleanUpWobblySeries, capHistoryToAvg30Band, catchUpNumberPairs } from "./services/guidePrices.js";
@@ -204,6 +205,11 @@ app.listen(PORT, () => {
   });
   seedStarterArticles();
   seedLaterArticles();
+  try {
+    seedPullRates(); // vor dem Vorrechnen der Auswertungen (setTimeout unten)
+  } catch (e) {
+    console.error("[pull-rates] Eintragen fehlgeschlagen:", e.message);
+  }
   catchUpVariantFlags();
   catchUpMissingPrices();
   catchUpGuidePrices();
