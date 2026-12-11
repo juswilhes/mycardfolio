@@ -116,8 +116,8 @@ export const markerDot = ({ color, dataKey, marks, count, format, lastIndex = -1
         {plain && !kind && !isLast && <circle cx={cx} cy={cy} r={3} style={{ fill: color, pointerEvents: "none" }} />}
         {isLast && (
           <g style={{ pointerEvents: "none" }}>
-            <circle className="chart-pulse" cx={cx} cy={cy} r={5} style={{ fill: color }} opacity={0.5} />
-            <circle cx={cx} cy={cy} r={4} style={{ fill: color, stroke: "var(--canvas)" }} strokeWidth={2} />
+            <circle className="chart-pulse" cx={cx} cy={cy} r={5.5} style={{ fill: color }} opacity={0.5} />
+            <circle cx={cx} cy={cy} r={5.5} style={{ fill: color, stroke: color }} strokeWidth={2.5} />
           </g>
         )}
         {kind && value != null && (
