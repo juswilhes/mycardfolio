@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { cardPath } from "../lib/paths.js";
 import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { glow, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getSetValueAnalysis } from "../api.js";
 import { eur } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
@@ -268,6 +268,7 @@ function HistoryChart({ rows, sel, onSetMany, children }) {
     return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month));
   }, [visible]);
 
+  const marks = extremeMarks(data, visible.map((s) => s.id));
   return (
     <div>
       <h2 className="text-sm font-medium mb-1">Verlauf</h2>
@@ -317,6 +318,7 @@ function HistoryChart({ rows, sel, onSetMany, children }) {
                     tickLine={false}
                     axisLine={false}
                     domain={["auto", "auto"]}
+                    padding={EXTREME_PADDING}
                     tickFormatter={(v) => m.format(v)}
                   />
                   <Tooltip
@@ -334,7 +336,7 @@ function HistoryChart({ rows, sel, onSetMany, children }) {
                       stroke={colorOf.get(s.id)}
                       strokeWidth={2.5}
                       style={glow(colorOf.get(s.id), 5)}
-                      dot
+                      dot={markerDot({ color: colorOf.get(s.id), dataKey: s.id, marks: marks.get(s.id), count: data.length, format: m.format, plain: true })}
                       connectNulls
                     />
                   ))}

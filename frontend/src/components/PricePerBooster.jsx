@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { getPricePerBooster, getPricePerBoosterHistory } from "../api.js";
 import { eur, formatDate, pctSigned } from "../lib/format.js";
-import { glow, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, highestFirst } from "../lib/chartRange.js";
 import { SetPicker, SET_COLORS } from "./SetValueAnalysis.jsx";
@@ -313,6 +313,7 @@ function PriceChart({ rows }) {
   const nameOf = (id) => visible.find((s) => s.id === id)?.name;
   const monthTick = (m) => `${monthLabel(m)}${monthData.find((x) => x.month === m)?.partial ? "*" : ""}`;
 
+  const marks = extremeMarks(data, visible.map((s) => s.id));
   return (
     <div className="mb-2">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -328,7 +329,7 @@ function PriceChart({ rows }) {
         <div className="h-80 sm:h-[560px]"><ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
             <XAxis dataKey="day" stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={dayLabel} minTickGap={24} />
-            <YAxis width={72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickFormatter={(v) => eur(v)} />
+            <YAxis width={72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} padding={EXTREME_PADDING} tickFormatter={(v) => eur(v)} />
             <Tooltip
               itemSorter={highestFirst}
               contentStyle={tooltipStyle}
@@ -337,7 +338,7 @@ function PriceChart({ rows }) {
               formatter={(v, _n, item) => [eur(v), visible.find((s) => s.id === item.dataKey)?.name]}
             />
             {visible.map((s) => (
-              <Line key={s.id} type="monotone" dataKey={s.id} stroke={colorOf.get(s.id)} strokeWidth={2.5} style={glow(colorOf.get(s.id), 5)} dot={data.length < 15} connectNulls />
+              <Line key={s.id} type="monotone" dataKey={s.id} stroke={colorOf.get(s.id)} strokeWidth={2.5} style={glow(colorOf.get(s.id), 5)} dot={markerDot({ color: colorOf.get(s.id), dataKey: s.id, marks: marks.get(s.id), count: data.length, format: eur, plain: data.length < 15 })} connectNulls />
             ))}
           </LineChart>
         </ResponsiveContainer></div>

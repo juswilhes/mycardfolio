@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { glow, areaDefs, areaFill, safeId, endDot, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, areaDefs, areaFill, safeId, markerDot, extremeMarks, EXTREME_PADDING, tooltipStyle } from "../lib/chartFx.jsx";
 import { eur0 as eur, eur as eur2 } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, withinDays, highestFirst } from "../lib/chartRange.js";
@@ -27,6 +27,7 @@ export default function PortfolioChart({ data }) {
     Investiert: d.total_cost || null,
   }));
   const hasCost = rows.some((r) => r.Investiert != null);
+  const marks = extremeMarks(rows, ["Wert"]).get("Wert");
 
   return (
     <div>
@@ -47,6 +48,7 @@ export default function PortfolioChart({ data }) {
           tickLine={false}
           axisLine={false}
           domain={["dataMin - 5", "dataMax + 5"]}
+          padding={EXTREME_PADDING}
           tickFormatter={eur}
         />
         <Tooltip
@@ -65,7 +67,7 @@ export default function PortfolioChart({ data }) {
           fill={areaFill(gradId)}
           fillOpacity={1}
           style={glow("var(--yellow)")}
-          dot={endDot("var(--yellow)", rows.length - 1)}
+          dot={markerDot({ color: "var(--yellow)", dataKey: "Wert", marks, count: rows.length, format: eur2, lastIndex: rows.length - 1 })}
           activeDot={{ r: 4, stroke: "var(--canvas)", strokeWidth: 2 }}
         />
         {hasCost && (

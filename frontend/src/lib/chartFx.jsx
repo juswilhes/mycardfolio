@@ -2,7 +2,7 @@
 // - glow(farbe): weicher Schein um eine Linie/Balken in ihrer eigenen Farbe (CSS drop-shadow; funktioniert auch
 //   bei waagerechten Linien, anders als ein SVG-Filter mit Bounding-Box-Bereich).
 // - areaDefs/areaFill: Farbverlauf unter der Hauptlinie.
-// - endDot: pulsierender Punkt am letzten Wert (CSS-Klasse chart-pulse in index.css; steht bei
+// - markerDot: Höchst-/Tiefstwert und pulsierender Punkt am letzten Wert (CSS-Klasse chart-pulse in index.css; steht bei
 //   "weniger Bewegung" still).
 
 // Für die Marken-Farben gibt es abgestimmte Leucht-Farben je Hell/Dunkel (index.css), sonst die Farbe selbst.
@@ -31,18 +31,6 @@ export function lastIndexOf(rows, key) {
   return -1;
 }
 
-// dot-Funktion für <Line>/<Area>: nur am letzten Punkt ein Punkt mit pulsierendem Ring
-export const endDot = (color, lastIndex) =>
-  function EndDot({ cx, cy, index }) {
-    if (index !== lastIndex || cx == null || cy == null) return <g key={`d${index}`} />;
-    return (
-      <g key="end" style={{ pointerEvents: "none" }}>
-        <circle className="chart-pulse" cx={cx} cy={cy} r={5} style={{ fill: color }} opacity={0.5} />
-        <circle cx={cx} cy={cy} r={4} style={{ fill: color, stroke: "var(--canvas)" }} strokeWidth={2} />
-      </g>
-    );
-  };
-
 // Einheitliches Tooltip-Fenster
 export const tooltipStyle = {
   background: "linear-gradient(180deg, var(--surface-hi), var(--surface-lo))",
@@ -52,3 +40,70 @@ export const tooltipStyle = {
   color: "var(--ink)",
   boxShadow: "inset 0 1px 0 var(--edge), var(--shadow-soft)",
 };
+
+// Höchst- und Tiefstwert besonders kennzeichnen (Justus 11.12.2026: "in allen Graphen").
+// Bis zu zwei Linien: je Linie; bei mehr Linien nur der höchste und der niedrigste Punkt über alle
+// Linien - sonst stünden bei 6-12 Sets bis zu 24 Beschriftungen im Graphen. Flache Linie = keine Marke.
+// Ergebnis: Map dataKey -> Map(Zeilenindex -> "max" | "min").
+export function extremeMarks(rows, keys) {
+  const marks = new Map(keys.map((k) => [k, new Map()]));
+  const scan = (ks) => {
+    let max = null;
+    let min = null;
+    for (const k of ks) {
+      rows.forEach((r, i) => {
+        const v = r?.[k];
+        if (v == null || !Number.isFinite(v)) return;
+        if (!max || v > max.v) max = { k, i, v };
+        if (!min || v < min.v) min = { k, i, v };
+      });
+    }
+    if (!max || max.v === min.v) return;
+    marks.get(max.k).set(max.i, "max");
+    marks.get(min.k).set(min.i, "min");
+  };
+  if (keys.length <= 2) keys.forEach((k) => scan([k]));
+  else scan(keys);
+  return marks;
+}
+
+// Platz über/unter den Linien für die Beschriftungen: <YAxis padding={EXTREME_PADDING} />
+export const EXTREME_PADDING = { top: 22, bottom: 22 };
+
+// dot-Funktion für <Line>/<Area>: Höchst-/Tiefstwert mit Ring + Beschriftung, optional der pulsierende
+// Endpunkt (lastIndex) und kleine Punkte an allen Werten (plain, wie dot={true}).
+export const markerDot = ({ color, dataKey, marks, count, format, lastIndex = -1, plain = false }) =>
+  function MarkerDot({ cx, cy, index, payload }) {
+    if (cx == null || cy == null) return <g key={`d${index}`} />;
+    const kind = marks?.get(index);
+    const value = payload?.[dataKey];
+    const anchor = index < count * 0.12 ? "start" : index > count * 0.88 ? "end" : "middle";
+    return (
+      <g key={`d${index}`} style={{ pointerEvents: "none" }}>
+        {plain && !kind && index !== lastIndex && <circle cx={cx} cy={cy} r={3} style={{ fill: color }} />}
+        {index === lastIndex && (
+          <>
+            <circle className="chart-pulse" cx={cx} cy={cy} r={5} style={{ fill: color }} opacity={0.5} />
+            <circle cx={cx} cy={cy} r={4} style={{ fill: color, stroke: "var(--canvas)" }} strokeWidth={2} />
+          </>
+        )}
+        {kind && value != null && (
+          <>
+            {index !== lastIndex && (
+              <circle cx={cx} cy={cy} r={4.5} style={{ fill: "var(--canvas)", stroke: color }} strokeWidth={2.5} />
+            )}
+            <text
+              x={cx}
+              y={kind === "max" ? cy - 11 : cy + 19}
+              textAnchor={anchor}
+              fontSize={11}
+              fontWeight={600}
+              style={{ fill: "var(--ink)", stroke: "var(--canvas)", strokeWidth: 3, paintOrder: "stroke" }}
+            >
+              {kind === "max" ? "Hoch" : "Tief"} {format(value)}
+            </text>
+          </>
+        )}
+      </g>
+    );
+  };

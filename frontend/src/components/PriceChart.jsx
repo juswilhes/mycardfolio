@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { glow, areaDefs, areaFill, safeId, lastIndexOf, endDot, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, areaDefs, areaFill, safeId, lastIndexOf, markerDot, extremeMarks, EXTREME_PADDING, tooltipStyle } from "../lib/chartFx.jsx";
 import { eur } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, withinDays, highestFirst } from "../lib/chartRange.js";
@@ -117,6 +117,11 @@ export default function PriceChart({ data, range: rangeProp, onRangeChange }) {
     );
   }
 
+  const shownKeys = ["normal", ...(hasSpecial ? ["special"] : [])].filter((k) => !hidden.has(k));
+  const marks = extremeMarks(chartData, shownKeys);
+  const dotFor = (key, color) =>
+    markerDot({ color, dataKey: key, marks: marks.get(key), count: chartData.length, format: eur, lastIndex: lastIndexOf(chartData, key) });
+
   return (
     <div>
       {Legend}
@@ -131,6 +136,7 @@ export default function PriceChart({ data, range: rangeProp, onRangeChange }) {
             tickLine={false}
             axisLine={false}
             domain={["dataMin - 1", "dataMax + 1"]}
+            padding={EXTREME_PADDING}
             tickFormatter={(v) => eur(v)}
           />
           <Tooltip
@@ -150,7 +156,7 @@ export default function PriceChart({ data, range: rangeProp, onRangeChange }) {
               fill={areaFill(gradId)}
               fillOpacity={1}
               style={glow("var(--yellow)")}
-              dot={endDot("var(--yellow)", lastIndexOf(chartData, "normal"))}
+              dot={dotFor("normal", "var(--yellow)")}
               activeDot={{ r: 4, stroke: "var(--canvas)", strokeWidth: 2 }}
               connectNulls
             />
@@ -163,7 +169,7 @@ export default function PriceChart({ data, range: rangeProp, onRangeChange }) {
               stroke="var(--holo)"
               strokeWidth={2.5}
               style={glow("var(--holo)")}
-              dot={endDot("var(--holo)", lastIndexOf(chartData, "special"))}
+              dot={dotFor("special", "var(--holo)")}
               activeDot={{ r: 4, stroke: "var(--canvas)", strokeWidth: 2 }}
               connectNulls
             />

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { glow, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getSetTotalValue } from "../api.js";
 import { eur, eur0, pctSigned, formatDate } from "../lib/format.js";
 import { cardPath } from "../lib/paths.js";
@@ -109,6 +109,7 @@ export default function SetTotalValue() {
   const firstDay = rows.reduce((m, s) => (s.history[0] && (!m || s.history[0].day < m) ? s.history[0].day : m), null);
   const shortHistory = firstDay && Date.parse(firstDay) > Date.now() - days * 24 * 60 * 60 * 1000;
 
+  const marks = extremeMarks(data, visible.map((s) => s.id));
   return (
     <div className="mb-10">
       <h2 className="text-sm font-medium mb-1">Set-Gesamtwert</h2>
@@ -147,6 +148,7 @@ export default function SetTotalValue() {
               tickLine={false}
               axisLine={false}
               domain={["auto", "auto"]}
+              padding={EXTREME_PADDING}
               tickFormatter={fmt}
             />
             <Tooltip
@@ -164,7 +166,7 @@ export default function SetTotalValue() {
                 stroke={colorOf.get(s.id)}
                 strokeWidth={2.5}
                 style={glow(colorOf.get(s.id), 5)}
-                dot={false}
+                dot={markerDot({ color: colorOf.get(s.id), dataKey: s.id, marks: marks.get(s.id), count: data.length, format: fmt })}
                 connectNulls
               />
             ))}

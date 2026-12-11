@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
-import { glow, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getTopCards, getTopCardsHistory } from "../api.js";
 import { eur, eur0, pctSigned, formatDate } from "../lib/format.js";
 import { cardPath } from "../lib/paths.js";
@@ -138,6 +138,7 @@ export default function TopCardsAnalysis() {
   const nameOf = (id) => visible.find((s) => s.id === id)?.name;
   const loading = visible.some((s) => !details[s.id]);
 
+  const marks = extremeMarks(lineData, visible.map((s) => s.id));
   return (
     <div className="mb-10">
       <h2 className="text-sm font-medium mb-1">Top-Karten je Set</h2>
@@ -171,7 +172,7 @@ export default function TopCardsAnalysis() {
             <div className="h-80 sm:h-[560px]"><ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
                 <XAxis dataKey="day" stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={dayLabel} minTickGap={24} />
-                <YAxis width={mode === "pct" ? 56 : 72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickFormatter={fmt} />
+                <YAxis width={mode === "pct" ? 56 : 72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} padding={EXTREME_PADDING} tickFormatter={fmt} />
                 <Tooltip
                   itemSorter={highestFirst}
                   contentStyle={tooltipStyle}
@@ -180,7 +181,7 @@ export default function TopCardsAnalysis() {
                   formatter={(v, _n, item) => [fmt(v), nameOf(item.dataKey)]}
                 />
                 {visible.map((s) => (
-                  <Line key={s.id} type="monotone" dataKey={s.id} stroke={colorOf.get(s.id)} strokeWidth={2.5} style={glow(colorOf.get(s.id), 5)} dot={false} connectNulls />
+                  <Line key={s.id} type="monotone" dataKey={s.id} stroke={colorOf.get(s.id)} strokeWidth={2.5} style={glow(colorOf.get(s.id), 5)} dot={markerDot({ color: colorOf.get(s.id), dataKey: s.id, marks: marks.get(s.id), count: lineData.length, format: fmt })} connectNulls />
                 ))}
               </LineChart>
             </ResponsiveContainer></div>

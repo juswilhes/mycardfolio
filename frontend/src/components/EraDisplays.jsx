@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
-import { glow, tooltipStyle } from "../lib/chartFx.jsx";
+import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getEraDisplays } from "../api.js";
 import { eur, eur0, pctSigned, formatDate } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
@@ -77,6 +77,7 @@ export default function EraDisplays() {
   const firstDay = rows.reduce((m, e) => (e.history[0] && (!m || e.history[0].day < m) ? e.history[0].day : m), null);
   const short = firstDay && Date.parse(firstDay) > Date.now() - days * 86400000;
 
+  const marks = extremeMarks(data, visible.map((e) => e.series));
   return (
     <div className="mb-10">
       <h2 className="text-sm font-medium mb-1">Displays je Ära</h2>
@@ -127,7 +128,7 @@ export default function EraDisplays() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
               <XAxis dataKey="day" stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={dayLabel} minTickGap={24} />
-              <YAxis width={72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickFormatter={fmt} />
+              <YAxis width={72} stroke="var(--subtle)" fontSize={11} tickLine={false} axisLine={false} domain={["auto", "auto"]} padding={EXTREME_PADDING} tickFormatter={fmt} />
               {mode === "pct" && <ReferenceLine y={0} stroke="var(--line)" />}
               <Tooltip
                 itemSorter={highestFirst}
@@ -145,7 +146,7 @@ export default function EraDisplays() {
                   stroke={colorOf.get(e.series)}
                   strokeWidth={2.5}
                   style={glow(colorOf.get(e.series), 5)}
-                  dot={false}
+                  dot={markerDot({ color: colorOf.get(e.series), dataKey: e.series, marks: marks.get(e.series), count: data.length, format: fmt })}
                   connectNulls
                   strokeDasharray={e.thinTrade ? "6 5" : undefined}
                 />
