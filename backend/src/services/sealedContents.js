@@ -107,6 +107,28 @@ export function setsFor(name, desc, ownSetId = null) {
 const PROMO_MAX_EARLIER = 60000;
 const PROMO_MAX_LATER = 60000;
 const UNSURE_PRODUCTS = new Set([668632]); // Unova Heavy Hitters: Victini wohl nicht die Illustration svp-208
+// Handliste (Justus 11.12.2026: "Ascended Heroes ETB ohne Promo-Karte"): Produkte, bei denen die Beschreibung die
+// Karte nicht nennt (Ascended Heroes), der Name im Promo-Set mehrdeutig ist (zwei Alakazam, zwei Fennekin) oder die
+// Zeile mit \r endet (siehe promoGroups). Belegt über Händlerangaben und die zeitgleich gelistete Promo-Karte mit
+// ihrer "(Pokemon Center Exclusive)"-Fassung bei TCGplayer. Ab Perfect Order haben normale ETBs KEINE Promo mehr
+// (Beschreibung ohne Promo-Zeile) - dort fehlt nichts. Chaos Rising PC-ETB: nur Fennekin, die zweite Karte ist
+// widersprüchlich belegt (Fennekin mit Logo oder Mega Greninja).
+const ETB_ME = [{ count: 1, ids: ["mep-009", "mep-010"] }]; // Alakazam oder Riolu
+const KNOWN_PROMOS = new Map([
+  [644279, ETB_ME], // Mega Evolution ETB [Mega Gardevoir]
+  [648394, ETB_ME], // Mega Evolution ETB [Mega Lucario]
+  [644727, ETB_ME], // Mega Evolution ETB Case
+  [644282, [...ETB_ME, ...ETB_ME]], // Mega Evolution Pokemon Center ETB [Mega Lucario]: mit und ohne Logo
+  [648415, [...ETB_ME, ...ETB_ME]], // Mega Evolution Pokemon Center ETB [Mega Gardevoir]
+  [668496, [{ count: 1, ids: ["mep-031"] }]], // Ascended Heroes ETB: N's Zekrom
+  [679558, [{ count: 1, ids: ["mep-031"] }]], // Ascended Heroes ETB Case
+  [668497, [{ count: 2, ids: ["mep-031"] }]], // Ascended Heroes Pokemon Center ETB: N's Zekrom mit und ohne Logo
+  [684450, [{ count: 1, ids: ["mep-080"] }]], // Chaos Rising ETB: Fennekin 080 (nicht 059)
+  [684451, [{ count: 1, ids: ["mep-080"] }]], // Chaos Rising ETB Case
+  [684452, [{ count: 1, ids: ["mep-080"] }]], // Chaos Rising Pokemon Center ETB
+  [704143, [{ count: 1, ids: ["mep-101"] }]], // 30th Celebration ETB: Nidorina
+  [709036, [{ count: 1, ids: ["mep-101"] }]], // 30th Celebration ETB Case
+]);
 const OVERSIZE = /\b(?:oversized?|jumbo)\b[^,;•]*?\bpromo(?:tional)?\b/gi;
 const listedTooFarApart = (externalId, productId) => {
   const listed = promoListings.get(externalId);
@@ -131,6 +153,12 @@ const suffixClash = (wanted, cardName) =>
 function promoGroups(desc, seriesHint = null, productId = null) {
   if (UNSURE_PRODUCTS.has(productId)) return [];
   const { promoCards } = context();
+  if (KNOWN_PROMOS.has(productId)) {
+    // nur Karten, die es bei uns gibt
+    return KNOWN_PROMOS.get(productId)
+      .map((g) => ({ count: g.count, ids: g.ids.filter((id) => promoSetOf.has(id)) }))
+      .filter((g) => g.ids.length);
+  }
   // ACHTUNG: Zeilen mit \r am Ende treffen "featuring (.+)$" nicht und fallen weg. Beheben (split(/\r?\n/)) brächte ca. 130
   // weitere Produkte, darunter falsche (Hidden Fates ETB -> Moltres, "A or B" bei Varianten) - nur mit Prüfung aller neuen.
   const lines = strip(desc).split("\n").filter((l) => /promo/i.test(l) && !/stamped/i.test(l));
