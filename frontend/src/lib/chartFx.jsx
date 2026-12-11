@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 // Gemeinsame Effekte für alle Graphen (Justus 11.11.2026: "alle Graphen ein kleines Leuchten").
 // - glow(farbe): weicher Schein um eine Linie/Balken in ihrer eigenen Farbe (CSS drop-shadow; funktioniert auch
 //   bei waagerechten Linien, anders als ein SVG-Filter mit Bounding-Box-Bereich).
@@ -67,42 +69,67 @@ export function extremeMarks(rows, keys) {
   return marks;
 }
 
-// Platz über/unter den Linien für die Beschriftungen: <YAxis padding={EXTREME_PADDING} />
+// Platz über/unter den Linien für die Hover-Beschriftung: <YAxis padding={EXTREME_PADDING} />
 export const EXTREME_PADDING = { top: 22, bottom: 22 };
 
-// dot-Funktion für <Line>/<Area>: Höchst-/Tiefstwert mit Ring + Beschriftung, optional der pulsierende
-// Endpunkt (lastIndex) und kleine Punkte an allen Werten (plain, wie dot={true}).
+// Ring am Höchst-/Tiefstwert; der Wert erscheint erst beim Darüberfahren bzw. Antippen
+// (Justus 11.12.2026: keine feste Beschriftung im Graphen). Eigene Komponente wegen des Hover-Zustands -
+// recharts ruft die dot-Funktion als normale Funktion auf, dort gingen keine Hooks.
+function ExtremeMark({ cx, cy, kind, color, label, anchor, ring }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <g
+      style={{ cursor: "pointer" }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onClick={() => setOpen((o) => !o)}
+    >
+      <circle cx={cx} cy={cy} r={12} fill="transparent" />
+      {ring && <circle cx={cx} cy={cy} r={open ? 6.5 : 5.5} style={{ fill: "var(--canvas)", stroke: color }} strokeWidth={2.5} />}
+      {open && (
+        <text
+          x={cx}
+          y={kind === "max" ? cy - 13 : cy + 21}
+          textAnchor={anchor}
+          fontSize={11}
+          fontWeight={600}
+          style={{ fill: "var(--ink)", stroke: "var(--canvas)", strokeWidth: 3, paintOrder: "stroke", pointerEvents: "none" }}
+        >
+          {label}
+        </text>
+      )}
+    </g>
+  );
+}
+
+// dot-Funktion für <Line>/<Area>: Ring am Höchst-/Tiefstwert (Wert beim Darüberfahren), optional der
+// pulsierende Endpunkt (lastIndex) und kleine Punkte an allen Werten (plain, wie dot={true}).
 export const markerDot = ({ color, dataKey, marks, count, format, lastIndex = -1, plain = false }) =>
   function MarkerDot({ cx, cy, index, payload }) {
     if (cx == null || cy == null) return <g key={`d${index}`} />;
     const kind = marks?.get(index);
     const value = payload?.[dataKey];
     const anchor = index < count * 0.12 ? "start" : index > count * 0.88 ? "end" : "middle";
+    const isLast = index === lastIndex;
     return (
-      <g key={`d${index}`} style={{ pointerEvents: "none" }}>
-        {plain && !kind && index !== lastIndex && <circle cx={cx} cy={cy} r={3} style={{ fill: color }} />}
-        {index === lastIndex && (
-          <>
+      <g key={`d${index}`}>
+        {plain && !kind && !isLast && <circle cx={cx} cy={cy} r={3} style={{ fill: color, pointerEvents: "none" }} />}
+        {isLast && (
+          <g style={{ pointerEvents: "none" }}>
             <circle className="chart-pulse" cx={cx} cy={cy} r={5} style={{ fill: color }} opacity={0.5} />
             <circle cx={cx} cy={cy} r={4} style={{ fill: color, stroke: "var(--canvas)" }} strokeWidth={2} />
-          </>
+          </g>
         )}
         {kind && value != null && (
-          <>
-            {index !== lastIndex && (
-              <circle cx={cx} cy={cy} r={4.5} style={{ fill: "var(--canvas)", stroke: color }} strokeWidth={2.5} />
-            )}
-            <text
-              x={cx}
-              y={kind === "max" ? cy - 11 : cy + 19}
-              textAnchor={anchor}
-              fontSize={11}
-              fontWeight={600}
-              style={{ fill: "var(--ink)", stroke: "var(--canvas)", strokeWidth: 3, paintOrder: "stroke" }}
-            >
-              {kind === "max" ? "Hoch" : "Tief"} {format(value)}
-            </text>
-          </>
+          <ExtremeMark
+            cx={cx}
+            cy={cy}
+            kind={kind}
+            color={color}
+            anchor={anchor}
+            ring={!isLast}
+            label={`${kind === "max" ? "Höchstwert" : "Tiefstwert"} ${format(value)}`}
+          />
         )}
       </g>
     );

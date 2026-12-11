@@ -232,6 +232,8 @@ a:hover > .card-lift img {
   transform-origin: center;
   animation: chart-pulse 2.2s ease-out infinite;
 }
+/* Der Hover-Punkt von recharts liegt sonst über dem Ring am Höchst-/Tiefstwert und schluckt das Darüberfahren */
+.recharts-active-dot { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .chart-pulse { animation: none; opacity: 0; }
