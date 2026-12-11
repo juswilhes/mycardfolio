@@ -72,10 +72,10 @@ export function extremeMarks(rows, keys) {
 // Platz über/unter den Linien für die Hover-Beschriftung: <YAxis padding={EXTREME_PADDING} />
 export const EXTREME_PADDING = { top: 22, bottom: 22 };
 
-// Ring am Höchst-/Tiefstwert; der Wert erscheint erst beim Darüberfahren bzw. Antippen
+// Punkt am Höchst-/Tiefstwert (gefüllt grün/rot, Justus 11.12.2026); der Wert erscheint erst beim Darüberfahren bzw. Antippen
 // (Justus 11.12.2026: keine feste Beschriftung im Graphen). Eigene Komponente wegen des Hover-Zustands -
 // recharts ruft die dot-Funktion als normale Funktion auf, dort gingen keine Hooks.
-function ExtremeMark({ cx, cy, kind, color, label, anchor, ring }) {
+function ExtremeMark({ cx, cy, kind, color, label, anchor }) {
   const [open, setOpen] = useState(false);
   return (
     <g
@@ -85,7 +85,7 @@ function ExtremeMark({ cx, cy, kind, color, label, anchor, ring }) {
       onClick={() => setOpen((o) => !o)}
     >
       <circle cx={cx} cy={cy} r={12} fill="transparent" />
-      {ring && <circle cx={cx} cy={cy} r={open ? 6.5 : 5.5} style={{ fill: "var(--canvas)", stroke: color }} strokeWidth={2.5} />}
+      <circle cx={cx} cy={cy} r={open ? 6.5 : 5.5} style={{ fill: kind === "max" ? "var(--mint)" : "var(--rose)", stroke: color }} strokeWidth={2.5} />
       {open && (
         <text
           x={cx}
@@ -127,7 +127,6 @@ export const markerDot = ({ color, dataKey, marks, count, format, lastIndex = -1
             kind={kind}
             color={color}
             anchor={anchor}
-            ring={!isLast}
             label={`${kind === "max" ? "Höchstwert" : "Tiefstwert"} ${format(value)}`}
           />
         )}
