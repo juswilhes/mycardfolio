@@ -141,7 +141,6 @@ export default function TopCardsAnalysis() {
   const marks = extremeMarks(lineData, visible.map((s) => s.id));
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Top-Karten je Set</h2>
       <p className="text-xs text-subtle mb-4 max-w-3xl">
         Was sind die {n} wertvollsten Karten eines Sets zusammen wert, und wie haben sie sich entwickelt? Gezählt werden
         die Karten, die heute die teuersten sind, mit demselben Preis wie auf der Kartenseite (je Karte eine Ausführung).

@@ -91,7 +91,6 @@ export default function SetValueAnalysis() {
 
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Booster vs. Top-Karten</h2>
       <p className="text-xs text-subtle mb-3">
         Wie viel sind die 20 teuersten Karten eines Sets wert – im Verhältnis zum Preis eines Displays
         bzw. eines einzelnen Boosters? Alle Preise sind aktuell (jede Nacht neu). Sondersets ohne Display (z. B. 30th Celebration) haben nur einen Boosterpreis. Die

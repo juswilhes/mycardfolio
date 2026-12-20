@@ -16,6 +16,7 @@ import PullRatesAnalysis from "../components/PullRatesAnalysis.jsx";
 import PackValueAnalysis from "../components/PackValueAnalysis.jsx";
 import PullOrBuyAnalysis from "../components/PullOrBuyAnalysis.jsx";
 import SetRanking from "../components/SetRanking.jsx";
+import Icon from "../components/Icon.jsx";
 import SegmentedToggle from "../components/SegmentedToggle.jsx";
 import { eur, eur0 } from "../lib/format.js";
 
@@ -66,42 +67,81 @@ function BarList({ rows, total }) {
   );
 }
 
-// Weitere Analysen hier einfach als neuen Eintrag ergänzen - die Auswahl
-// oben und die Anzeige darunter richten sich nach dieser Liste.
-const ANALYSES = [
-  { id: "sammlung", label: "Meine Sammlung", render: () => <CollectionStats /> },
-  { id: "topkarten", label: "Top-Karten", render: () => <TopCardsAnalysis /> },
-  { id: "budget", label: "Budget-Finder", render: () => <BudgetFinder /> },
-  { id: "booster", label: "Booster vs. Top-Karten", render: () => <SetValueAnalysis /> },
-  { id: "proboster", label: "Preis pro Booster", render: () => <PricePerBooster /> },
-  { id: "inhalt", label: "Sealed vs. Inhalt", render: () => <SealedVsContents /> },
-  { id: "aera", label: "Displays je Ära", render: () => <EraDisplays /> },
-  { id: "setwert", label: "Set-Gesamtwert", render: () => <SetTotalValue /> },
-  { id: "pullrates", label: "Pull Rates", render: () => <PullRatesAnalysis /> },
-  { id: "packwert", label: "Wert pro Pack", render: () => <PackValueAnalysis /> },
-  { id: "ziehenkaufen", label: "Ziehen oder kaufen", render: () => <PullOrBuyAnalysis /> },
-  { id: "rangliste", label: "Set-Rangliste", render: () => <SetRanking /> },
+const AREAS = [
+  { id: "karten", label: "Einzelkarten" },
+  { id: "sealed", label: "Sealed" },
 ];
 
-// Route: /analyse – Auswahl verschiedener Analysen (marktweit oder auf die
-// eigene Sammlung bezogen). Die gewählte Analyse steht in der URL, damit
-// "Zurück" vom Kartendetail wieder bei derselben Analyse landet.
+// Neue Analyse = neuer Eintrag hier; Übersicht und Anzeige richten sich nach dieser Liste. "area" bestimmt, unter
+// welchem Umschalter die Kachel steht ("Meine Sammlung" hat keinen und steht immer ganz oben).
+const ANALYSES = [
+  { id: "sammlung", label: "Meine Sammlung", icon: "chart", text: "Wert, Gewinn und Verlust, Set-Fortschritt und deine größten Positionen.", render: () => <CollectionStats /> },
+
+  { id: "topkarten", area: "karten", label: "Top-Karten", icon: "star", text: "Was die wertvollsten Karten eines Sets zusammen kosten und wie sich das entwickelt.", render: () => <TopCardsAnalysis /> },
+  { id: "budget", area: "karten", label: "Budget-Finder", icon: "euro", text: "Karten für 5 bis 1.000 €, die gerade unter ihrem 30-Tage-Schnitt liegen.", render: () => <BudgetFinder /> },
+  { id: "setwert", area: "karten", label: "Set-Gesamtwert", icon: "layers", text: "Was alle Karten eines Sets zusammen wert sind, im Verlauf und im Vergleich.", render: () => <SetTotalValue /> },
+  { id: "ziehenkaufen", area: "karten", label: "Ziehen oder kaufen", icon: "scale", text: "Was es im Schnitt kostet, eine Karte selbst zu ziehen, statt sie zu kaufen.", render: () => <PullOrBuyAnalysis /> },
+
+  { id: "inhalt", area: "sealed", label: "Sealed vs. Inhalt", icon: "scale", text: "Welche Produkte weniger kosten als ihre Booster und Promo-Karten einzeln.", render: () => <SealedVsContents /> },
+  { id: "proboster", area: "sealed", label: "Preis pro Booster", icon: "euro", text: "In welchem Produkt der einzelne Booster am günstigsten ist.", render: () => <PricePerBooster /> },
+  { id: "packwert", area: "sealed", label: "Wert pro Pack", icon: "box", text: "Was im Schnitt in einem Booster steckt, gemessen an seinem Preis.", render: () => <PackValueAnalysis /> },
+  { id: "pullrates", area: "sealed", label: "Pull Rates", icon: "percent", text: "Wie oft du die seltenen Karten ziehst, Set für Set.", render: () => <PullRatesAnalysis /> },
+  { id: "booster", area: "sealed", label: "Booster vs. Top-Karten", icon: "trend", text: "Booster- und Displaypreis neben dem Wert der teuersten Karten.", render: () => <SetValueAnalysis /> },
+  { id: "aera", area: "sealed", label: "Displays je Ära", icon: "clock", text: "Wie sich die Displays der einzelnen Ären entwickeln.", render: () => <EraDisplays /> },
+  { id: "rangliste", area: "sealed", label: "Set-Rangliste", icon: "medal", text: "Alle Sets nach Hit Rate, Wert pro Pack und Preis sortiert.", render: () => <SetRanking /> },
+];
+
+// Route: /analyse – Übersicht mit Kacheln (Justus 20.12.2026, vorher 12 Reiter), erst Einzelkarten | Sealed wählen,
+// dann die Analyse. Beides steht in der URL (?bereich=, ?a=), damit "Zurück" im Browser wieder hierher führt.
 export default function Stats() {
   const [params, setParams] = useSearchParams();
-  const current = ANALYSES.find((a) => a.id === params.get("a")) ?? ANALYSES[0];
+  const current = ANALYSES.find((a) => a.id === params.get("a"));
 
+  useEffect(() => {
+    if (current) window.scrollTo(0, 0);
+  }, [current]);
+
+  if (current) {
+    const area = AREAS.find((x) => x.id === current.area);
+    return (
+      <div>
+        <Link to={area && area !== AREAS[0] ? `/analyse?bereich=${area.id}` : "/analyse"} className="text-sm text-subtle hover:text-ink">
+          ← Alle Analysen
+        </Link>
+        <h1 className="text-xl font-semibold mt-3 mb-3">{current.label}</h1>
+        {current.render()}
+      </div>
+    );
+  }
+
+  const area = AREAS.find((x) => x.id === params.get("bereich")) ?? AREAS[0];
   return (
     <div>
       <h1 className="text-xl font-semibold mb-4">Analyse</h1>
-
-      <SegmentedToggle
-        options={ANALYSES.map(({ id, label }) => ({ id, label }))}
-        value={current.id}
-        onChange={(id) => setParams({ a: id }, { replace: true })}
-      />
-
-      {current.render()}
+      <div className="mb-8">
+        <AnalysisTile analysis={ANALYSES[0]} />
+      </div>
+      <SegmentedToggle options={AREAS} value={area.id} onChange={(id) => setParams({ bereich: id }, { replace: true })} />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {ANALYSES.filter((a) => a.area === area.id).map((a) => (
+          <AnalysisTile key={a.id} analysis={a} />
+        ))}
+      </div>
     </div>
+  );
+}
+
+function AnalysisTile({ analysis: a }) {
+  return (
+    <Link to={`/analyse?a=${a.id}`} className="bg-surface border border-line rounded-2xl shadow-sm p-5 flex items-start gap-4 hover:border-ink transition">
+      <span className="w-11 h-11 rounded-full bg-yellow text-yellowInk flex items-center justify-center shrink-0">
+        <Icon name={a.icon} />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">{a.label}</span>
+        <span className="block text-sm text-subtle mt-1">{a.text}</span>
+      </span>
+    </Link>
   );
 }
 

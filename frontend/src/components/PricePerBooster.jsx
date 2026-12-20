@@ -60,7 +60,6 @@ export default function PricePerBooster() {
 
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Preis pro Booster</h2>
       <p className="text-xs text-subtle mb-4 max-w-3xl">
         Was kostet ein Booster, je nachdem, in welchem Produkt du ihn kaufst? Je Set stehen hier Einzelbooster und
         Display, dazu das Produkt mit dem günstigsten Preis je Booster. Ein Klick auf ein Set zeigt alle Produkte.

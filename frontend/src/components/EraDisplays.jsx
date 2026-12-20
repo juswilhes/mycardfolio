@@ -80,7 +80,6 @@ export default function EraDisplays() {
   const marks = extremeMarks(data, visible.map((e) => e.series));
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Displays je Ära</h2>
       <p className="text-xs text-subtle mb-4 max-w-3xl">
         Wie schneiden die Booster-Displays einer ganzen Ära ab? Je Ära zählt ein Display von jedem Set. Teure Displays
         wiegen dabei stärker als günstige. Kommt ein neues Set dazu, springt der Verlauf nicht. Die Preise sind

@@ -60,7 +60,6 @@ export default function SealedVsContents() {
   const cheaper = ofKind.filter(isCheaper);
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Sealed vs. Inhalt</h2>
       <p className="text-xs text-subtle mb-4 max-w-3xl">
         Was kostet ein Produkt versiegelt, und was kosten seine Booster und Promo-Karten einzeln? Ein Klick auf eine Zeile zeigt
         die Rechnung. Dabei sind nur Produkte, bei denen feststeht, aus welchem Set jeder Booster stammt.

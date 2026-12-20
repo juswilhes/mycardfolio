@@ -89,7 +89,6 @@ export default function SetRanking() {
 
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Set-Rangliste</h2>
       <p className="text-xs text-subtle mb-3">
         Alle Sets mit Booster- oder Displaypreis im direkten Vergleich; Hit Rate und Wert pro Pack gibt es nur für
         Sets mit hinterlegten Pull Rates (sonst „–“). Ein Klick auf eine Spaltenüberschrift sortiert

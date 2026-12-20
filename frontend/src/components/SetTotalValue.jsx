@@ -112,7 +112,6 @@ export default function SetTotalValue() {
   const marks = extremeMarks(data, visible.map((s) => s.id));
   return (
     <div className="mb-10">
-      <h2 className="text-sm font-medium mb-1">Set-Gesamtwert</h2>
       <p className="text-xs text-subtle mb-4 max-w-3xl">
         Was sind alle Karten eines Sets zusammen wert, und wie entwickelt sich das? Je Karte zählt eine Ausführung
         (Reverse Holos nicht extra), mit demselben Preis wie auf der Kartenseite. Kommen neue Karten dazu, zählt im
