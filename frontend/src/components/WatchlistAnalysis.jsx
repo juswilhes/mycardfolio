@@ -53,11 +53,10 @@ export default function WatchlistAnalysis() {
             Einzelkarten
             <span className="block text-sm font-normal text-subtle">{cheapCards} von {cards.length} mindestens {CHEAP} % unter dem Schnitt</span>
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {cards.map((c) => (
-              <CardTile key={c.external_id} card={c} watched={!removed.has(c.external_id)} onWatch={mark(c.external_id)} />
-            ))}
-          </div>
+          <ShortList
+            items={cards}
+            render={(c) => <CardTile key={c.external_id} card={c} watched={!removed.has(c.external_id)} onWatch={mark(c.external_id)} />}
+          />
         </section>
       )}
 
@@ -67,11 +66,10 @@ export default function WatchlistAnalysis() {
             Sealed
             <span className="block text-sm font-normal text-subtle">{cheapSealed} von {sealed.length} günstiger als der Inhalt</span>
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sealed.map((p) => (
-              <SealedTile key={p.id} product={p} watched={!removed.has(p.id)} onWatch={mark(p.id)} />
-            ))}
-          </div>
+          <ShortList
+            items={sealed}
+            render={(p) => <SealedTile key={p.id} product={p} watched={!removed.has(p.id)} onWatch={mark(p.id)} />}
+          />
         </section>
       )}
 
@@ -80,6 +78,25 @@ export default function WatchlistAnalysis() {
         Gebühren und Zustand sind nicht eingerechnet.
       </p>
     </div>
+  );
+}
+
+// Erst nur die günstigsten, Rest per Klick: sonst steht Sealed zu weit unten (Justus 20.12.2026). Auf dem Handy
+// weniger, weil die Kacheln dort untereinander stehen.
+function ShortList({ items, render }) {
+  const [all, setAll] = useState(false);
+  const [short] = useState(() => (window.matchMedia("(min-width: 640px)").matches ? 6 : 3));
+  return (
+    <>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{(all ? items : items.slice(0, short)).map(render)}</div>
+      {items.length > short && (
+        <div className="text-center mt-5">
+          <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="border border-line rounded-full px-5 py-2.5 text-sm font-medium">
+            {all ? "Weniger anzeigen" : `Mehr anzeigen (noch ${items.length - short})`}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
