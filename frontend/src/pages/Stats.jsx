@@ -10,6 +10,8 @@ import SetTotalValue from "../components/SetTotalValue.jsx";
 import TopCardsAnalysis from "../components/TopCardsAnalysis.jsx";
 import EraDisplays from "../components/EraDisplays.jsx";
 import PricePerBooster from "../components/PricePerBooster.jsx";
+import SealedVsContents from "../components/SealedVsContents.jsx";
+import BudgetFinder from "../components/BudgetFinder.jsx";
 import PullRatesAnalysis from "../components/PullRatesAnalysis.jsx";
 import PackValueAnalysis from "../components/PackValueAnalysis.jsx";
 import PullOrBuyAnalysis from "../components/PullOrBuyAnalysis.jsx";
@@ -69,8 +71,10 @@ function BarList({ rows, total }) {
 const ANALYSES = [
   { id: "sammlung", label: "Meine Sammlung", render: () => <CollectionStats /> },
   { id: "topkarten", label: "Top-Karten", render: () => <TopCardsAnalysis /> },
+  { id: "budget", label: "Budget-Finder", render: () => <BudgetFinder /> },
   { id: "booster", label: "Booster vs. Top-Karten", render: () => <SetValueAnalysis /> },
   { id: "proboster", label: "Preis pro Booster", render: () => <PricePerBooster /> },
+  { id: "inhalt", label: "Sealed vs. Inhalt", render: () => <SealedVsContents /> },
   { id: "aera", label: "Displays je Ära", render: () => <EraDisplays /> },
   { id: "setwert", label: "Set-Gesamtwert", render: () => <SetTotalValue /> },
   { id: "pullrates", label: "Pull Rates", render: () => <PullRatesAnalysis /> },

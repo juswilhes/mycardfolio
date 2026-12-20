@@ -281,3 +281,54 @@ export function boosterCount(name, desc) {
   }
   return count && count > 0 && count <= 60 ? count : null;
 }
+
+// --- Aus welchem Set stammt jeder einzelne Booster? (Analyse "Sealed vs. Inhalt", Justus 20.12.2026) ------------
+// -> [[setId, Anzahl], ...] oder null. STRENGER als boosterCount: nur wenn für ALLE Booster das Set feststeht.
+// "Five additional booster packs" (Celebrations), "Packs vary per tin" (TAG TEAM Tins) oder nur "4 Pokémon TCG
+// booster packs" ohne Set-Namen = unbekannter Inhalt -> null. Sonst würde z. B. jeder Beilage-Booster einer
+// Celebrations-Box mit dem teuren Celebrations-Booster bewertet und die Box sähe fälschlich günstig aus.
+// Nennt die Beschreibung gar kein Set ("9 Pokémon booster packs"), zählt das eigene nur bei Produkten, die den
+// Set-Namen tragen und immer aus diesem Set bestehen (Top-Trainer-Box, Build & Battle, halbes Display, Blister, Mini Tin).
+const VAGUE = /\b(additional|vary|varies|various|assorted|random|different|classic)\b/i;
+const PACKS_VARY = /\bpacks?\b[^.\n(]{0,20}\bvar(?:y|ies)\b/i;
+const OWN_SET_ONLY = /elite trainer box(?! plus)|build (?:&|and) battle|half booster box/i;
+const OWN_SET_SPECIAL = /blister|mini tin/i; // nicht bei Sets, die wie ihre Serie heißen ("Scarlet & Violet")
+export function boosterBreakdown(name, desc, ownSetId) {
+  const total = boosterCount(name, desc);
+  if (!total || !ownSetId) return null;
+  const core = String(name).replace(/\s*[[(].*$/, "").trim();
+  // Display, Bundle und Booster-Motiv-Sets bestehen nur aus Boostern des eigenen Sets
+  if (/\bbooster (box|bundle)$/i.test(core) || /\bbooster pack art bundle$/i.test(core)) return [[ownSetId, total]];
+
+  const text = strip(desc);
+  if (PACKS_VARY.test(text)) return null;
+  const ownRow = db.prepare(`SELECT name, series FROM card_sets WHERE id = ?`).get(ownSetId);
+  const own = norm(ownRow?.name);
+  const isSeriesName = own === norm(ownRow?.series);
+  const ownByName =
+    own && `${norm(name)} `.startsWith(`${own} `) && (OWN_SET_ONLY.test(name) || (!isSeriesName && OWN_SET_SPECIAL.test(name)));
+  const bullets = [];
+  const prose = [];
+  for (const line of text.split("\n")) {
+    const isBullet = /^\s*[•*-]/.test(line);
+    for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+      const count = boostersInSentence(sentence);
+      if (count > 0) (isBullet ? bullets : prose).push({ count, sentence });
+    }
+  }
+  const lines = bullets.length ? bullets : prose.sort((a, b) => b.count - a.count).slice(0, 1);
+  const bySet = new Map();
+  for (const { count, sentence } of lines) {
+    // nur der Teil bis "booster packs" beschreibt die Booster; Klammern wie "(cards vary by pack)" zählen nicht
+    const lead = sentence.replace(/\([^)]*\)?/g, " ").match(/^.*\bbooster\s+packs?\b/i)?.[0] ?? sentence;
+    if (VAGUE.test(lead)) return null;
+    const ids = setsInText(sentence);
+    // eigener Set-Name, der sonst zu kurz oder zugleich ein Serien-Name ist ("151", "Evolutions", "Mega Evolution")
+    if (!ids.length && own && ` ${norm(sentence)} `.includes(` ${own} `)) ids.push(ownSetId);
+    if (!ids.length && ownByName) ids.push(ownSetId);
+    if (ids.length !== 1) return null;
+    bySet.set(ids[0], (bySet.get(ids[0]) ?? 0) + count);
+  }
+  const sum = [...bySet.values()].reduce((a, b) => a + b, 0);
+  return sum === total ? [...bySet] : null;
+}

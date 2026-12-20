@@ -61,6 +61,14 @@ function blendChanged(cardId, sinceIso, latestIso) {
   return x.last < latestIso.slice(0, 10) && x.last > sinceIso; // im Zeitraum weggefallen
 }
 
+// Ist die Preisreihe einer Karte im Zeitraum verlässlich? Dieselben Ausschlüsse wie bei den Preisbewegungen - auch
+// für den Budget-Finder (budgetFinder.js): ein "Rabatt" durch geänderte Rechenweise oder Zuordnung ist keiner.
+export const hasReliableSeries = (cardId, pidConflict, days, sinceIso, latestIso) =>
+  pidConflict == null &&
+  jumpCount(cardId, days + 7, MOVER_MAX_DAY_FACTOR) === 0 &&
+  !sourcesDisagree(cardId) &&
+  !blendChanged(cardId, sinceIso, latestIso);
+
 // Bewegung = aktueller Preis (genau der auf der Kartenseite) gegen den Preis vor `days` Tagen, beide aus der
 // geglätteten Reihe (Median aus drei Tagen, smooth in cardService.js) - ein einzelner Tag kann so keine Bewegung
 // erzeugen. Dazu fehlen Karten mit großen Tagessprüngen (Justus: +99 % an einem Tag sind praktisch nie echt).

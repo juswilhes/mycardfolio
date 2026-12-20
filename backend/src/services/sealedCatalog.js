@@ -7,6 +7,7 @@ import {
   promosFor,
   promoValue,
   boosterCount,
+  boosterBreakdown,
   seriesOfSet,
   resetContentsContext,
   setPromoListings,
@@ -35,9 +36,20 @@ const descOf = (p) => (p.extendedData ?? []).find((e) => e.name === "CardText")?
 // Booster-Anzahl und Promo-Wert je Produkt (Analyse "Preis pro Booster")
 const contentsStmt = db.prepare(`UPDATE sealed_catalog SET booster_count = ?, promo_value_cents = ? WHERE id = ?`);
 const promoPrice = (externalId) => latestTrendByExternal(externalId)?.price ?? 0;
-function saveContents(catalogId, name, desc, series, productId) {
+// Inhalt je Produkt (aus welchem Set jeder Booster stammt) für die Analyse "Sealed vs. Inhalt": als JSON in app_meta,
+// nur Produkte mit vollständig bekanntem Inhalt. { catalogId: [[setId, Anzahl], ...] }
+const BREAKDOWN_KEY = "sealed_breakdown";
+export function sealedBreakdowns() {
+  const row = db.prepare(`SELECT value FROM app_meta WHERE key = ?`).get(BREAKDOWN_KEY);
+  return row ? JSON.parse(row.value) : {};
+}
+let breakdowns = {};
+function saveContents(catalogId, name, desc, series, productId, setId) {
   const promoCents = Math.round(promoValue(desc, series, promoPrice, productId) * 100);
   contentsStmt.run(boosterCount(name, desc), promoCents > 0 ? promoCents : null, catalogId);
+  const b = boosterBreakdown(name, desc, setId);
+  if (b) breakdowns[catalogId] = b;
+  else delete breakdowns[catalogId];
 }
 
 const delSetsStmt = db.prepare(`DELETE FROM sealed_catalog_sets WHERE catalog_id = ?`);
@@ -137,6 +149,7 @@ export async function refreshSealedCatalog() {
   resetContentsContext(); // neue Sets/Promo-Karten seit dem letzten Lauf berücksichtigen
   setPromoListings(await loadPromoListings(groups));
   const setGroupIds = new Set();
+  breakdowns = sealedBreakdowns(); // Gruppen, die heute nicht ladbar sind, behalten ihren alten Stand
 
   for (const s of setsStmt.all()) {
     const alias = TCG_GROUP_ALIAS[s.id];
@@ -199,7 +212,7 @@ export async function refreshSealedCatalog() {
         const links = setsFor(p.name, desc, s.id);
         const promos = promosFor(desc, seriesOfSet(s.id), p.productId);
         saveLinks(catalogId, links.sets, promos);
-        saveContents(catalogId, p.name, desc, seriesOfSet(s.id), p.productId);
+        saveContents(catalogId, p.name, desc, seriesOfSet(s.id), p.productId, s.id);
         stats.produkte++;
         if (links.sets.length) stats.mehrereSets++;
         if (promos.length) stats.mitPromos++;
@@ -243,7 +256,7 @@ export async function refreshSealedCatalog() {
           if (tcgCents) upsertPriceStmt.run(catalogId, now.slice(0, 10), tcgCents, null, tcgCents);
           const promos = promosFor(desc, links.primary ? seriesOfSet(links.primary) : null, p.productId);
           saveLinks(catalogId, links.sets, promos);
-          saveContents(catalogId, p.name, desc, links.primary ? seriesOfSet(links.primary) : null, p.productId);
+          saveContents(catalogId, p.name, desc, links.primary ? seriesOfSet(links.primary) : null, p.productId, links.primary);
           stats.sammelgruppen++;
           if (promos.length) stats.mitPromos++;
           if (tcgCents) stats.mitPreis++;
@@ -253,6 +266,7 @@ export async function refreshSealedCatalog() {
       console.warn(`[sealed-katalog] Gruppe ${g.name}: ${e.message}`);
     }
   }
+  db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)`).run(BREAKDOWN_KEY, JSON.stringify(breakdowns));
   console.log(
     `[sealed-katalog] ${stats.produkte} Produkte in ${stats.sets} Sets (${stats.mitCardmarket} mit Cardmarket-Gegenstück, ${stats.mitPreis} mit Wert), ` +
       `${stats.sammelgruppen} aus Sammelgruppen, ${stats.mehrereSets} mit Boostern aus mehreren Sets, ${stats.mitPromos} mit Promo-Karten.`
@@ -342,13 +356,13 @@ export function catalogItem(id) {
 
 // Einmal nach dem Deploy (Marker), damit die Auswahl nicht erst nach dem nächsten Nachtlauf da ist
 export function catchUpSealedCatalog(after) {
-  // v8 (11.12.2026): Handliste Promo-Karten der ETBs (KNOWN_PROMOS). v7 (04.12.2026): XY-Produkte finden ihr Cardmarket-Gegenstück. v6 (03.12.2026): Promo-Regeln nachgebessert. v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
+  // v9 (20.12.2026): Booster-Aufteilung nach Sets ("Sealed vs. Inhalt"). v8 (11.12.2026): Handliste Promo-Karten der ETBs (KNOWN_PROMOS). v7 (04.12.2026): XY-Produkte finden ihr Cardmarket-Gegenstück. v6 (03.12.2026): Promo-Regeln nachgebessert. v5 (17.11.2026): strengere Promo-Zuordnung. v4 (14.11.2026): Cases aufgenommen. v3 (13.11.2026): Booster-Anzahl und Promo-Wert kamen dazu (v2: Sammelgruppen, weitere Sets, Promo-Karten) -
   // einmal sofort nach dem Deploy; danach rechnet `after` die Auswertungen neu ("Preis pro Booster")
-  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v8'`).get()) return;
+  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'sealed_catalog_v9'`).get()) return;
   setTimeout(async () => {
     try {
       await refreshSealedCatalog();
-      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v8', '1')`).run();
+      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('sealed_catalog_v9', '1')`).run();
       after?.();
     } catch (e) {
       console.error("[sealed-katalog] Nachholen fehlgeschlagen (wird nachts erneut versucht):", e.message);

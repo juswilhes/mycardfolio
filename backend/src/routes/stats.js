@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getMarketMovers } from "../services/marketStats.js";
 import { analysis } from "../services/analysisCache.js";
 import { topValueSummary } from "../services/setTopValue.js";
+import { budgetPage } from "../services/budgetFinder.js";
 
 const router = Router();
 
@@ -48,6 +49,16 @@ router.get("/top-cards/history", (req, res) => {
       .filter((s) => ids.has(s.id))
       .map((s) => ({ id: s.id, cards: s.cards, history: Object.fromEntries(Object.entries(s.tops).map(([n, t]) => [n, t.history])) }))
   );
+});
+
+// GET /api/stats/sealed-vs-contents -> Sealed-Produkte: Preis gegen den Wert von Boostern und Promo-Karten
+router.get("/sealed-vs-contents", (_req, res) => {
+  res.json(analysis("sealedVsContents"));
+});
+
+// GET /api/stats/budget-finder?budget=50&sort=rank|dip|price&offset=0 -> Karten unter ihrem 30-Tage-Schnitt (24 je Abruf)
+router.get("/budget-finder", (req, res) => {
+  res.json(budgetPage(analysis("budgetFinder"), req.query));
 });
 
 // GET /api/stats/era-displays -> je Ära Verlauf und Vergleich der Booster-Displays

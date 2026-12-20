@@ -16,6 +16,8 @@ import { buildSetTotalValue } from "./setTotalValue.js";
 import { buildSetTopValue } from "./setTopValue.js";
 import { buildEraDisplays } from "./eraDisplays.js";
 import { buildCardRanks } from "./cardInsights.js";
+import { buildSealedVsContents } from "./sealedVsContents.js";
+import { buildBudgetFinder } from "./budgetFinder.js";
 
 // Die Auswertungen der Analyse werden nicht bei jedem Seitenaufruf neu
 // gerechnet, sondern einmal im Nachtlauf um 1 Uhr (nach den neuen Preisen,
@@ -36,6 +38,8 @@ const BUILDERS = {
   setTotalValue: buildSetTotalValue, // je Set: Summe aller Kartenpreise + Verlauf
   setTopValue: buildSetTopValue, // je Set: Wert der Top 5/10/20 Karten + Verlauf + Monatsveränderung
   eraDisplays: buildEraDisplays, // je Ära: Korb aus einem Display jedes Sets + Verlauf
+  sealedVsContents: buildSealedVsContents, // Sealed-Preis gegen den Wert von Boostern + Promo-Karten
+  budgetFinder: buildBudgetFinder, // Karten unter ihrem 30-Tage-Schnitt, nach Budget
   cardRanks: buildCardRanks, // je Karte: aktueller Preis + Platz im Set (Kartenseite, seo.js)
 };
 // Setzt sich aus den Auswertungen oben zusammen (wird danach gerechnet).
