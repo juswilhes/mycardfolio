@@ -11,6 +11,7 @@ import TopCardsAnalysis from "../components/TopCardsAnalysis.jsx";
 import EraDisplays from "../components/EraDisplays.jsx";
 import PricePerBooster from "../components/PricePerBooster.jsx";
 import SealedVsContents from "../components/SealedVsContents.jsx";
+import WatchlistAnalysis from "../components/WatchlistAnalysis.jsx";
 import BudgetFinder from "../components/BudgetFinder.jsx";
 import PullRatesAnalysis from "../components/PullRatesAnalysis.jsx";
 import PackValueAnalysis from "../components/PackValueAnalysis.jsx";
@@ -73,9 +74,10 @@ const AREAS = [
 ];
 
 // Neue Analyse = neuer Eintrag hier; Übersicht und Anzeige richten sich nach dieser Liste. "area" bestimmt, unter
-// welchem Umschalter die Kachel steht ("Meine Sammlung" hat keinen und steht immer ganz oben).
+// welchem Umschalter die Kachel steht ("Meine Sammlung" und "Meine Watchlist" haben keinen und stehen immer ganz oben).
 const ANALYSES = [
   { id: "sammlung", label: "Meine Sammlung", icon: "chart", text: "Wert, Gewinn und Verlust, Set-Fortschritt und deine größten Positionen.", render: () => <CollectionStats /> },
+  { id: "watchlist", label: "Meine Watchlist", icon: "heart", text: "Was von deiner Merkliste gerade günstig ist, Karten und Sealed.", render: () => <WatchlistAnalysis /> },
 
   { id: "topkarten", area: "karten", label: "Top-Karten", icon: "star", text: "Was die wertvollsten Karten eines Sets zusammen kosten und wie sich das entwickelt.", render: () => <TopCardsAnalysis /> },
   { id: "budget", area: "karten", label: "Budget-Finder", icon: "euro", text: "Karten für 5 bis 1.000 €, die gerade unter ihrem 30-Tage-Schnitt liegen.", render: () => <BudgetFinder /> },
@@ -118,8 +120,10 @@ export default function Stats() {
   return (
     <div>
       <h1 className="text-xl font-semibold mb-4">Analyse</h1>
-      <div className="mb-8">
-        <AnalysisTile analysis={ANALYSES[0]} />
+      <div className="grid sm:grid-cols-2 gap-4 mb-8">
+        {ANALYSES.filter((a) => !a.area).map((a) => (
+          <AnalysisTile key={a.id} analysis={a} />
+        ))}
       </div>
       <SegmentedToggle options={AREAS} value={area.id} onChange={(id) => setParams({ bereich: id }, { replace: true })} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

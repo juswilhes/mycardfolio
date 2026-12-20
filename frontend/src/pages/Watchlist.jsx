@@ -58,6 +58,9 @@ export default function Watchlist() {
       <p className="text-subtle text-sm mb-6">
         Karten und Sealed-Produkte, die du im Auge behältst, ohne sie schon in deiner Sammlung zu haben. Herzchen auf
         einer Karte oder einem Sealed-Produkt an- oder abklicken.
+        {items.length + sealed.length > 0 && (
+          <> <Link to="/analyse?a=watchlist" className="underline hover:text-ink">Was davon ist gerade günstig?</Link></>
+        )}
       </p>
 
       {items.length === 0 && sealed.length === 0 ? (

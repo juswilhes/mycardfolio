@@ -115,6 +115,24 @@ export function buildBudgetFinder() {
   };
 }
 
+// Für "Meine Watchlist" (watchlistAnalysis.js): eine einzelne Karte gegen ihren 30-Tage-Schnitt, mit denselben
+// Schutzregeln wie oben. dip > 0 = unter dem Schnitt, null = kein verlässlicher Vergleich (note sagt warum).
+const conflictStmt = db.prepare(`SELECT cardmarket_pid_conflict AS pid FROM cards WHERE id = ?`);
+export function priceVersusAverage(cardId) {
+  const points = variantSeries(cardId, "normal");
+  if (!points.length) return { price: null, avg: null, dip: null, note: "noch kein Preis", since: null, points: [] };
+  const last = points[points.length - 1];
+  const recent = points.filter((x) => ms(x) >= ms(last) - 60 * DAY_MS);
+  const base = { price: last.price, avg: null, dip: null, note: null, since: recent[0].fetched_at.slice(0, 10), points: recent.map((x) => round2(x.price)) };
+  const v = Date.now() - ms(last) > 3 * DAY_MS ? null : versusAverage(points, points.length - 1);
+  if (!v) return { ...base, note: "zu wenig Preisverlauf" };
+  const since = new Date(ms(last) - 30 * DAY_MS).toISOString();
+  if (v.pct < -MAX_DIP || !hasReliableSeries(cardId, conflictStmt.get(cardId)?.pid, 30, since, last.fetched_at)) {
+    return { ...base, note: "Preis schwankt stark" };
+  }
+  return { ...base, avg: round2(v.avg), dip: Math.round(-v.pct * 10) / 10 };
+}
+
 const SORTS = {
   rank: (a, b) => a.rank - b.rank || b.price - a.price,
   dip: (a, b) => b.dip - a.dip || a.rank - b.rank,

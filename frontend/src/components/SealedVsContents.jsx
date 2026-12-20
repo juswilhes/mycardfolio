@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { getSealedVsContents } from "../api.js";
+import { getSealedVsContents, getSealedWatchIds } from "../api.js";
 import { eurCents, pctSigned } from "../lib/format.js";
+import WatchlistHeart from "./WatchlistHeart.jsx";
 import SegmentedToggle from "./SegmentedToggle.jsx";
 
 const KINDS = [
@@ -39,9 +40,11 @@ export default function SealedVsContents() {
   const [onlyCheaper, setOnlyCheaper] = useState(true);
   const [open, setOpen] = useState(null);
   const [limit, setLimit] = useState(PAGE);
+  const [watched, setWatched] = useState(null); // Herzen erst zeigen, wenn der Stand geladen ist
 
   useEffect(() => {
     getSealedVsContents().then(setRows).catch(() => setFailed(true));
+    getSealedWatchIds().then((ids) => setWatched(new Set(ids))).catch(() => {});
   }, []);
   useEffect(() => {
     setLimit(PAGE);
@@ -110,6 +113,7 @@ export default function SealedVsContents() {
                 <th className="py-2 pr-3 font-normal text-right hidden sm:table-cell">Inhalt einzeln</th>
                 <th className="py-2 pr-3 font-normal text-right">Unterschied</th>
                 <th className="py-2 font-normal hidden sm:table-cell">Belegt durch</th>
+                {watched && <th className="py-2 w-9"><span className="sr-only">Watchlist</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -136,10 +140,26 @@ export default function SealedVsContents() {
                       <span className="block text-xs">{pctSigned(p.pct)}</span>
                     </td>
                     <td className="py-2 text-xs text-subtle whitespace-nowrap hidden sm:table-cell" title={CHECK[p.check].title}>{CHECK[p.check].label}</td>
+                    {watched && (
+                      <td className="py-2 w-9">
+                        <WatchlistHeart
+                          catalogId={p.id}
+                          watched={watched.has(p.id)}
+                          onChange={(on) =>
+                            setWatched((prev) => {
+                              const next = new Set(prev);
+                              on ? next.add(p.id) : next.delete(p.id);
+                              return next;
+                            })
+                          }
+                          className="w-8 h-8 flex items-center justify-center rounded-full border border-line hover:border-ink bg-canvas"
+                        />
+                      </td>
+                    )}
                   </tr>
                   {open === p.id && (
                     <tr className="border-b border-line">
-                      <td colSpan={5} className="py-3"><Breakdown product={p} /></td>
+                      <td colSpan={6} className="py-3"><Breakdown product={p} /></td>
                     </tr>
                   )}
                 </Fragment>

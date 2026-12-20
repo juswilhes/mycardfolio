@@ -105,6 +105,7 @@ export const getAchievements = () => request("/achievements");
 
 // --- Watchlist -----------------------------------------------------
 export const getWatchlist = () => request("/watchlist");
+export const getWatchlistAnalysis = () => request("/watchlist/analysis");
 export const getWatchlistIds = () => request("/watchlist/ids");
 export const addToWatchlist = (externalId) =>
   request("/watchlist", { method: "POST", body: { externalId } });

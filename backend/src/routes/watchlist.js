@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getCardById } from "../services/pokemonTcgApi.js";
 import { upsertCardRow } from "../services/cardService.js";
 import { getCardByExternalIdLocal } from "../services/cardRepository.js";
+import { analyseWatchlist } from "../services/watchlistAnalysis.js";
 import { cardmarketLink } from "../services/cardmarketLinks.js";
 import {
   addToWatchlist,
@@ -15,6 +16,11 @@ import {
 } from "../services/watchlistService.js";
 
 const router = Router();
+
+// GET /api/watchlist/analysis -> gemerkte Karten gegen ihren 30-Tage-Schnitt, Sealed gegen den Inhalt
+router.get("/analysis", (req, res) => {
+  res.json(analyseWatchlist(req.user.id));
+});
 
 // GET /api/watchlist -> vollständige Liste inkl. aktuellem Preis
 router.get("/", (req, res) => {
