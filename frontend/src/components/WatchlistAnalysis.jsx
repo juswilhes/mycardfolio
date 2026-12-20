@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getWatchlistAnalysis } from "../api.js";
 import { eurCents } from "../lib/format.js";
-import { CardTile } from "./BudgetFinder.jsx";
+import { CardTile, GREEN_FROM } from "./BudgetFinder.jsx";
 import WatchlistHeart from "./WatchlistHeart.jsx";
 
-const CHEAP = 4; // ab so viel % unter dem Schnitt zählt eine Karte als günstig, wie im Budget-Finder
 const isCheaper = (p) => p.diffCents > 0 && p.check !== "split";
 
 // Analyse "Meine Watchlist" (Justus 20.12.2026): Was von der Merkliste ist gerade günstig? Günstiges steht oben.
@@ -38,7 +37,7 @@ export default function WatchlistAnalysis() {
     );
   }
 
-  const cheapCards = cards.filter((c) => c.dip >= CHEAP).length;
+  const cheapCards = cards.filter((c) => c.dip >= GREEN_FROM).length;
   const cheapSealed = sealed.filter(isCheaper).length;
   return (
     <div className="mb-10">
@@ -51,7 +50,7 @@ export default function WatchlistAnalysis() {
         <section className="mb-10">
           <h2 className="font-semibold mb-3">
             Einzelkarten
-            <span className="block text-sm font-normal text-subtle">{cheapCards} von {cards.length} mindestens {CHEAP} % unter dem Schnitt</span>
+            <span className="block text-sm font-normal text-subtle">{cheapCards} von {cards.length} mindestens {GREEN_FROM} % unter dem Schnitt</span>
           </h2>
           <ShortList
             items={cards}
