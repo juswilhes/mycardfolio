@@ -143,8 +143,6 @@ const dipColor = (dip) => (dip >= GREEN_FROM ? "font-medium text-mint" : dip < 0
 // Auch für "Meine Watchlist" (WatchlistAnalysis.jsx): dort ohne Platz im Set, dip kann negativ (über dem Schnitt)
 // oder null (kein verlässlicher Vergleich, siehe note) sein.
 export function CardTile({ card, watched, onWatch }) {
-  // eine Nachkommastelle: gerundet stünde bei 4,6 % "5 %" in Grau
-  const pct = card.dip != null && Math.abs(card.dip).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
     <Link to={cardPath(card)} className="group relative bg-surface border border-line rounded-2xl shadow-sm p-4 flex flex-col gap-3 hover:border-ink">
       {onWatch && (
@@ -162,23 +160,39 @@ export function CardTile({ card, watched, onWatch }) {
           <p className="text-xs text-subtle mt-0.5">{card.set_name} · Nr. {card.number}</p>
           <p className="text-xs text-subtle">{[card.rank && `Platz ${card.rank} im Set`, card.rarity].filter(Boolean).join(" · ")}</p>
           <p className="text-xl font-semibold mt-auto pt-2">{card.price != null ? eur(card.price) : "–"}</p>
-          <p className={`text-sm ${dipColor(card.dip)}`}>
-            {card.dip == null ? `Kein Vergleich: ${card.note}` : card.dip === 0 ? "genau im Schnitt" : `${pct} % ${card.dip > 0 ? "unter" : "über"} dem Schnitt`}
-          </p>
+          <DipLine item={card} />
         </div>
       </div>
-      <Spark points={card.points} avg={card.avg} />
-      {card.points.length > 1 && <div className="flex justify-between gap-2 text-[11px] text-subtle">
-        <span>seit {new Date(`${card.since}T00:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}</span>
-        {card.avg != null && <span>gestrichelt: Schnitt {eur(card.avg)}</span>}
-      </div>}
+      <PriceTrend item={card} />
     </Link>
+  );
+}
+
+// Abstand zum Schnitt und kleiner Verlauf: gleich für Karten und Sealed-Produkte (WatchlistAnalysis.jsx)
+export function DipLine({ item }) {
+  // eine Nachkommastelle: gerundet stünde bei 4,6 % "5 %" in Grau
+  const pct = item.dip != null && Math.abs(item.dip).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <p className={`text-sm ${dipColor(item.dip)}`}>
+      {item.dip == null ? `Kein Vergleich: ${item.note}` : item.dip === 0 ? "genau im Schnitt" : `${pct} % ${item.dip > 0 ? "unter" : "über"} dem Schnitt`}
+    </p>
+  );
+}
+export function PriceTrend({ item }) {
+  if (item.points.length < 2) return null;
+  return (
+    <>
+      <Spark points={item.points} avg={item.avg} />
+      <div className="flex justify-between gap-2 text-[11px] text-subtle">
+        <span>seit {new Date(`${item.since}T00:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}</span>
+        {item.avg != null && <span>gestrichelt: Schnitt {eur(item.avg)}</span>}
+      </div>
+    </>
   );
 }
 
 // Kleiner Verlauf mit dem 30-Tage-Schnitt als gestrichelter Linie (eigenes SVG: 24+ recharts-Graphen wären zu schwer)
 function Spark({ points, avg }) {
-  if (points.length < 2) return null;
   const all = avg != null ? [...points, avg] : points;
   const lo = Math.min(...all);
   const hi = Math.max(...all);

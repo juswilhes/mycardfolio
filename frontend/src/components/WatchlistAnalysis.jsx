@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getWatchlistAnalysis } from "../api.js";
 import { eurCents } from "../lib/format.js";
-import { CardTile, GREEN_FROM } from "./BudgetFinder.jsx";
+import { CardTile, DipLine, GREEN_FROM, PriceTrend } from "./BudgetFinder.jsx";
 import WatchlistHeart from "./WatchlistHeart.jsx";
 
+// "split": nach Cardmarket günstiger, nach TCGplayer teurer als der Inhalt (oder umgekehrt) - zählt nicht als günstiger
 const isCheaper = (p) => p.diffCents > 0 && p.check !== "split";
 
 // Analyse "Meine Watchlist" (Justus 20.12.2026): Was von der Merkliste ist gerade günstig? Günstiges steht oben.
@@ -38,12 +39,13 @@ export default function WatchlistAnalysis() {
   }
 
   const cheapCards = cards.filter((c) => c.dip >= GREEN_FROM).length;
-  const cheapSealed = sealed.filter(isCheaper).length;
+  const cheapSealed = sealed.filter((p) => p.dip >= GREEN_FROM).length;
+  const belowContents = sealed.filter(isCheaper).length;
   return (
     <div className="mb-10">
       <p className="text-sm text-subtle mb-6 max-w-2xl">
-        Was von deiner <Link to="/watchlist" className="underline hover:text-ink">Watchlist</Link> ist gerade günstig? Karten
-        werden mit ihrem Schnitt der letzten 30 Tage verglichen, Sealed-Produkte mit dem Preis ihres Inhalts. Das Günstigste steht oben.
+        Was von deiner <Link to="/watchlist" className="underline hover:text-ink">Watchlist</Link> ist gerade günstig? Alles
+        wird mit seinem Schnitt der letzten 30 Tage verglichen, Sealed-Produkte zusätzlich mit dem Wert ihres Inhalts. Das Günstigste steht oben.
       </p>
 
       {cards.length > 0 && (
@@ -63,12 +65,17 @@ export default function WatchlistAnalysis() {
         <section className="mb-6">
           <h2 className="font-semibold mb-3">
             Sealed
-            <span className="block text-sm font-normal text-subtle">{cheapSealed} von {sealed.length} günstiger als der Inhalt</span>
+            <span className="block text-sm font-normal text-subtle">{cheapSealed} von {sealed.length} mindestens {GREEN_FROM} % unter dem Schnitt, {belowContents} günstiger als der Inhalt</span>
           </h2>
           <ShortList
             items={sealed}
             render={(p) => <SealedTile key={p.id} product={p} watched={!removed.has(p.id)} onWatch={mark(p.id)} />}
           />
+          <p className="text-xs text-subtle mt-4 max-w-3xl">
+            Inhalt einzeln = Booster und bekannte Promo-Karten.
+            {sealed.some((p) => p.check === "split") &&
+              " „Unsicher“ heißt: Nach den Preisen von Cardmarket ist das Produkt günstiger als sein Inhalt, nach denen von TCGplayer teurer, oder umgekehrt."}
+          </p>
         </section>
       )}
 
@@ -99,28 +106,45 @@ function ShortList({ items, render }) {
   );
 }
 
+// Aufbau wie die Karten-Kachel (Justus 20.12.2026: "genau so wie bei den Einzelkarten"), dazu der Wert des Inhalts
 function SealedTile({ product: p, watched, onWatch }) {
   return (
-    <Link to={`/sealed/${p.id}`} className="relative bg-surface border border-line rounded-2xl shadow-sm p-4 flex gap-3 hover:border-ink">
-      <span className="w-24 h-24 shrink-0 flex items-center justify-center">
-        {p.image && <img src={p.image} alt="" loading="lazy" className="max-w-full max-h-full object-contain" />}
-      </span>
-      <span className="min-w-0 flex flex-col">
-        <span className="font-medium leading-snug break-words pr-9">{p.name}</span>
-        {p.setName && <span className="text-xs text-subtle mt-0.5">{p.setName}</span>}
-        <span className="text-xl font-semibold mt-auto pt-2">{p.priceCents != null ? eurCents(p.priceCents) : "–"}</span>
-        {p.pct == null ? (
-          <span className="text-sm text-subtle">Vergleich mit dem Inhalt nicht möglich</span>
-        ) : (
-          <>
-            <span className={`text-sm font-medium ${isCheaper(p) ? "text-mint" : "text-subtle"}`}>
-              {p.check === "split" ? "Preisquellen uneinig" : p.diffCents === 0 ? "so teuer wie der Inhalt" : `${eurCents(Math.abs(p.diffCents))} ${p.diffCents > 0 ? "günstiger" : "teurer"} als der Inhalt`}
-            </span>
-            <span className="text-xs text-subtle">Inhalt einzeln {eurCents(p.contentsCents)}</span>
-          </>
-        )}
-      </span>
+    <Link to={`/sealed/${p.id}`} className="relative bg-surface border border-line rounded-2xl shadow-sm p-4 flex flex-col gap-3 hover:border-ink">
       <WatchlistHeart catalogId={p.id} watched={watched} onChange={onWatch} className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full border border-line bg-canvas" />
+      <div className="flex gap-3">
+        <span className="w-24 h-[134px] shrink-0 flex items-center justify-center">
+          {p.image && <img src={p.image} alt="" loading="lazy" className="max-w-full max-h-full object-contain" />}
+        </span>
+        <div className="min-w-0 flex flex-col">
+          <h3 className="font-medium leading-snug break-words pr-9">{p.name}</h3>
+          {p.setName && <p className="text-xs text-subtle mt-0.5">{p.setName}</p>}
+          <p className="text-xl font-semibold mt-auto pt-2">{p.priceCents != null ? eurCents(p.priceCents) : "–"}</p>
+          <DipLine item={p} />
+        </div>
+      </div>
+      <PriceTrend item={p} />
+      <ContentsLine product={p} />
     </Link>
+  );
+}
+
+function ContentsLine({ product: p }) {
+  return (
+    <div className="border-t border-line pt-2 mt-auto text-sm">
+      {p.contentsCents == null ? (
+        <p className="text-subtle">Wert des Inhalts nicht bekannt</p>
+      ) : (
+        <>
+          <p className="flex justify-between gap-2">
+            <span className="text-subtle">Inhalt einzeln</span>
+            <span className="font-medium">{eurCents(p.contentsCents)}</span>
+          </p>
+          <p className={isCheaper(p) ? "font-medium text-mint" : "text-subtle"}>
+            {p.diffCents === 0 ? "so teuer wie der Inhalt" : `${eurCents(Math.abs(p.diffCents))} ${p.diffCents > 0 ? "günstiger" : "teurer"} als der Inhalt`}
+            {p.check === "split" && " (unsicher)"}
+          </p>
+        </>
+      )}
+    </div>
   );
 }

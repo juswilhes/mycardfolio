@@ -13,7 +13,7 @@ import { slugOfCard } from "./cardSlugs.js";
 export const BUDGETS = [5, 20, 50, 100, 250, 1000];
 const MIN_PRICE = 2;
 const MIN_DIP = 4;
-const MAX_DIP = 30; // darüber stimmen oft die Preisdaten nicht
+export const MAX_DIP = 30; // darüber stimmen oft die Preisdaten nicht
 const MIN_DAYS = 15; // Tageswerte im 30-Tage-Fenster
 const PAGE = 24;
 const DAY_MS = 86400000;
@@ -26,7 +26,7 @@ const ms = (p) => Date.parse(p.fetched_at);
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // Abstand des Preises an Punkt i zum Schnitt der 30 Tage davor, in Prozent (null = zu wenig Verlauf)
-function versusAverage(points, i) {
+export function versusAverage(points, i) {
   const from = ms(points[i]) - 30 * DAY_MS;
   let sum = 0;
   let n = 0;

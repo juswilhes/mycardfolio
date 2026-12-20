@@ -17,7 +17,7 @@ const KINDS = [
 const CHECK = {
   both: { label: "beide Quellen", title: "Cardmarket und TCGplayer zeigen beide in dieselbe Richtung", order: 0 },
   one: { label: "eine Quelle", title: "Nur eine der beiden Quellen hat Preise für Produkt und Booster", order: 1 },
-  split: { label: "Quellen uneinig", title: "Nach der einen Quelle günstiger, nach der anderen teurer als der Inhalt", order: 2 },
+  split: { label: "unsicher", title: "Nach Cardmarket günstiger, nach TCGplayer teurer als der Inhalt, oder umgekehrt", order: 2 },
 };
 const SORTS = {
   safe: { label: "Am besten belegt zuerst", fn: (a, b) => CHECK[a.check].order - CHECK[b.check].order || b.pct - a.pct },
