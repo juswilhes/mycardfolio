@@ -1,3 +1,4 @@
+import { monthYear } from "../lib/format.js";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPullRateOverview } from "../api.js";
@@ -110,7 +111,7 @@ export default function PullRatesAnalysis() {
                   <Link to={`/sets/${s.slug ?? s.id}`} className="hover:underline text-ink">
                     {s.name}
                   </Link>
-                  <div className="text-[11px]">{s.release_date ? s.release_date.slice(0, 4) : ""}</div>
+                  <div className="text-[11px]">{s.release_date ? monthYear(s.release_date) : ""}</div>
                 </th>
               ))}
             </tr>

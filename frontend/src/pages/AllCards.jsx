@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cardPath } from "../lib/paths.js";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { searchCards, searchSealed, getSealedMarketMovers, getCardTypes, addToCollection, getSets, getSetProgress, getWatchlistIds, getMarketMovers } from "../api.js";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import CollectionItemDialog from "../components/CollectionItemDialog.jsx";
 import PortfolioAddedAnimation from "../components/PortfolioAddedAnimation.jsx";
@@ -246,7 +246,7 @@ export default function AllCards() {
                     <span className="min-w-0">
                       <span className="block font-medium text-sm truncate">{set.name}</span>
                       <span className="block text-[11px] text-subtle">
-                        {set.total} Karten{set.release_date ? ` · ${set.release_date.slice(0, 4)}` : ""}
+                        {set.total} Karten{set.release_date ? ` · ${monthYear(set.release_date)}` : ""}
                       </span>
                     </span>
                   </Link>
@@ -323,7 +323,7 @@ export default function AllCards() {
                   </div>
                   <p className="text-subtle text-xs truncate">
                     {card.set_name}
-                    {card.year ? ` (${card.year})` : ""}
+                    {card.set_release_date ? ` (${monthYear(card.set_release_date)})` : ""}
                   </p>
                   <p className="text-subtle text-[11px] mb-2 truncate">
                     {[card.rarity, card.artist && `${card.artist}`].filter(Boolean).join(" · ")}
@@ -382,7 +382,7 @@ export default function AllCards() {
                     </div>
                     <div className="text-xs text-subtle">
                       {set.total} Karten
-                      {set.release_date ? ` · ${set.release_date.slice(0, 4)}` : ""}
+                      {set.release_date ? ` · ${monthYear(set.release_date)}` : ""}
                     </div>
                     {owned > 0 && (
                       <div className="w-full mt-0.5">

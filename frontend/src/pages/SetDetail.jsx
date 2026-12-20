@@ -8,7 +8,7 @@ import WatchlistHeart from "../components/WatchlistHeart.jsx";
 import SealedProductDialog from "../components/SealedProductDialog.jsx";
 import SealedAddedAnimation from "../components/SealedAddedAnimation.jsx";
 import SealedPrices from "../components/SealedPrices.jsx";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 import Icon from "../components/Icon.jsx";
 import { rarityKey, rarityLabel, rarityRank } from "../lib/rarity.js";
 
@@ -158,7 +158,7 @@ export default function SetDetail() {
             <h1 className="text-lg font-semibold">{set.name}</h1>
             <p className="text-subtle text-xs">
               {set.series} · {set.total} Karten
-              {set.release_date ? ` · veröffentlicht ${set.release_date}` : ""}
+              {set.release_date ? ` · erschienen ${monthYear(set.release_date)}` : ""}
             </p>
           </div>
           {user && (

@@ -1,3 +1,4 @@
+import { monthYear } from "../lib/format.js";
 import { useEffect, useMemo, useState } from "react";
 import { addSealedProduct } from "../api.js";
 import SealedProductDialog from "./SealedProductDialog.jsx";
@@ -80,7 +81,7 @@ export default function SealedAddDialog({ sets, onAdded, onClose }) {
                   <span className="w-14 shrink-0" />
                 )}
                 <span className="text-sm truncate flex-1">{s.name}</span>
-                {s.release_date && <span className="text-[11px] text-subtle shrink-0">{s.release_date.slice(0, 4)}</span>}
+                {s.release_date && <span className="text-[11px] text-subtle shrink-0">{monthYear(s.release_date)}</span>}
               </button>
             ))
           )}

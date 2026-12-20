@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getEraDisplays } from "../api.js";
-import { eur, eur0, pctSigned, formatDate } from "../lib/format.js";
+import { eur, eur0, pctSigned, formatDate, monthYear } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, highestFirst } from "../lib/chartRange.js";
 import { SET_COLORS } from "./SetValueAnalysis.jsx";
@@ -211,7 +211,7 @@ export default function EraDisplays() {
                               </span>
                               <span className="flex-1 min-w-0 truncate">
                                 {s.name}
-                                <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                                <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                               </span>
                               {s.frozen && <span className="text-subtle text-xs shrink-0">Preis unverändert</span>}
                               <span className="font-mono shrink-0">{eur(s.price)}</span>

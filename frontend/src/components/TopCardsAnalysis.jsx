@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getTopCards, getTopCardsHistory } from "../api.js";
-import { eur, eur0, pctSigned, formatDate } from "../lib/format.js";
+import { eur, eur0, pctSigned, formatDate, monthYear } from "../lib/format.js";
 import { cardPath } from "../lib/paths.js";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, highestFirst } from "../lib/chartRange.js";
@@ -271,7 +271,7 @@ export default function TopCardsAnalysis() {
                             <span aria-hidden="true" className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style={{ background: colorOf.get(s.id) }} />
                           )}
                           <span className="font-medium">{s.name}</span>
-                          <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                          <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                         </td>
                         <td className="py-2 pr-3 text-right font-mono whitespace-nowrap">
                           {eur0(s.t.value)}

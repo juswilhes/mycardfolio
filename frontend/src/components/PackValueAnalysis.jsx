@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPackValueAnalysis } from "../api.js";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 import { rarityLabel } from "../lib/rarity.js";
 
 const SORTS = {
@@ -103,7 +103,7 @@ export default function PackValueAnalysis() {
                       <td className="py-2 pr-3">
                         <span className="text-subtle text-xs">{open === s.id ? "▾" : "▸"} </span>
                         <span className="font-medium">{s.name}</span>
-                        <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                        <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                       </td>
                       <td className="py-2 pr-3 text-right font-mono">
                         {s.complete ? "" : "≥ "}

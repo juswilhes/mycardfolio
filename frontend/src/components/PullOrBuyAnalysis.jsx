@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cardPath } from "../lib/paths.js";
 import { Link } from "react-router-dom";
 import { getPullOrBuy } from "../api.js";
-import { eur, eur0 } from "../lib/format.js";
+import { eur, eur0, monthYear } from "../lib/format.js";
 import { rarityLabel } from "../lib/rarity.js";
 
 const SORTS = {
@@ -86,7 +86,7 @@ export default function PullOrBuyAnalysis() {
           {sets.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
-              {s.release_date ? ` (${s.release_date.slice(0, 4)})` : ""}
+              {s.release_date ? ` (${monthYear(s.release_date)})` : ""}
             </option>
           ))}
         </select>

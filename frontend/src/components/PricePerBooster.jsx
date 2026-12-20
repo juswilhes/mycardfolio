@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { getPricePerBooster, getPricePerBoosterHistory } from "../api.js";
-import { eur, formatDate, pctSigned } from "../lib/format.js";
+import { eur, formatDate, pctSigned, monthYear } from "../lib/format.js";
 import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import RangeSelect from "./RangeSelect.jsx";
 import { rangeDays, highestFirst } from "../lib/chartRange.js";
@@ -122,7 +122,7 @@ export default function PricePerBooster() {
                         <td className="py-2 pr-3">
                           <span className="text-subtle text-xs">{open === s.id ? "▾" : "▸"} </span>
                           <span className="font-medium">{s.name}</span>
-                          <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                          <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                         </td>
                         <td className="py-2 pr-3 text-right font-mono">{cents(s.boosterCents)}</td>
                         <td className="py-2 pr-3 text-right font-mono">

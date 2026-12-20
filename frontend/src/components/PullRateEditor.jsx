@@ -1,3 +1,4 @@
+import { monthYear } from "../lib/format.js";
 import { useEffect, useState } from "react";
 import { getSets, getCardsForSet, getPullRates, updatePullRates } from "../api.js";
 
@@ -95,7 +96,7 @@ export default function PullRateEditor({ onSaved }) {
           {sets.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
-              {s.release_date ? ` (${s.release_date.slice(0, 4)})` : ""}
+              {s.release_date ? ` (${monthYear(s.release_date)})` : ""}
             </option>
           ))}
         </select>

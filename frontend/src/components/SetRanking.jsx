@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cardPath } from "../lib/paths.js";
 import { Link } from "react-router-dom";
 import { getSetRanking } from "../api.js";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 
 const dash = <span className="text-subtle">–</span>;
 const num = (v, digits = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -126,7 +126,7 @@ export default function SetRanking() {
                     <Link to={`/sets/${s.slug ?? s.id}`} className="font-medium hover:underline">
                       {s.name}
                     </Link>
-                    <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                    <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                   </td>
                   {COLUMNS.map((c) => {
                     const v = s[c.id];

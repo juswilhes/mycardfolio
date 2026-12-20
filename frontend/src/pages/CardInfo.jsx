@@ -21,7 +21,7 @@ import ZoomableCardImage from "../components/ZoomableCardImage.jsx";
 import SellDialog from "../components/SellDialog.jsx";
 import SaleCelebrationAnimation from "../components/SaleCelebrationAnimation.jsx";
 import { reportError } from "../lib/reportError.js";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 import { cardPath } from "../lib/paths.js";
 
 const fmt = (n) => `${Number(n).toFixed(2)} €`;
@@ -217,7 +217,7 @@ export default function CardInfo() {
     ["Seltenheit", card.rarity],
     ["Kartennummer", card.number ? `#${card.number}` : null],
     ["Kartentyp", kartentyp],
-    ["Erscheinungsjahr", card.year],
+    ["Erscheinungsdatum", card.set_release_date && monthYear(card.set_release_date)],
     ["Set", card.set_name],
     ["Pokédex-Nr.", (card.national_pokedex ?? []).join(", ")],
     ["KP", card.hp],
@@ -503,7 +503,7 @@ function CardInsights({ ins }) {
                 <p className="truncate">{r.name_de || r.name}</p>
                 <p className="text-subtle truncate">
                   {r.set_name}
-                  {r.year ? ` · ${r.year}` : ""}
+                  {r.release_date ? ` · ${monthYear(r.release_date)}` : ""}
                 </p>
                 <p className="font-mono">{eur(r.price)}</p>
               </Link>

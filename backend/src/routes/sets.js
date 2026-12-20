@@ -7,8 +7,7 @@ import db from "../db/index.js";
 import { recordSetValueSnapshots } from "../services/setValueSnapshots.js";
 import { rebuildAnalysisCache } from "../services/analysisCache.js";
 import { resolveSetParam } from "../services/setSlugs.js";
-import { sealedForSet } from "../services/sealedPrices.js";
-import { catalogForSet, catalogCount } from "../services/sealedCatalog.js";
+import { catalogForSet, catalogCount, topSealedForSet } from "../services/sealedCatalog.js";
 
 const router = Router();
 
@@ -44,11 +43,11 @@ router.get("/progress", authRequired, (req, res) => {
   res.json(map);
 });
 
-// GET /api/sets/:setId -> Metadaten zu einem Set (öffentlich), dazu Booster-/Displaypreis (sealedPrices.js)
+// GET /api/sets/:setId -> Metadaten zu einem Set (öffentlich), dazu Booster-, Display- und ETB-Preis
 router.get("/:setId", (req, res) => {
   const set = getSetLocal(req.params.setId);
   if (!set) return res.status(404).json({ error: "Set nicht gefunden" });
-  res.json({ ...set, sealed: sealedForSet(set.id), sealedCatalogCount: catalogCount(set.id) });
+  res.json({ ...set, sealed: topSealedForSet(set.id), sealedCatalogCount: catalogCount(set.id) });
 });
 
 // GET /api/sets/:setId/sealed-catalog -> versiegelte Produkte des Sets zur Auswahl (Bild, Name, aktueller Wert)

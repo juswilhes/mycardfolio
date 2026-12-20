@@ -1,7 +1,7 @@
 import db from "../db/index.js";
 import { loadGuide } from "./cardmarketGuide.js";
 import { robustPrice, usdToEur } from "./priceProvider.js";
-import { sealedExpansions, groupKey, tcgJson, TCG_GROUP_ALIAS, searchLink } from "./sealedPrices.js";
+import { sealedExpansions, groupKey, tcgJson, TCG_GROUP_ALIAS, searchLink, sealedForSet } from "./sealedPrices.js";
 import {
   setsFor,
   promosFor,
@@ -282,14 +282,74 @@ const catalogStmt = db.prepare(`
   WHERE c.set_id = @setId OR c.id IN (SELECT catalog_id FROM sealed_catalog_sets WHERE set_id = @setId)
   ORDER BY c.price_cents IS NULL, c.price_cents DESC, c.name
 `);
+const setNameStmt = db.prepare(`SELECT name FROM card_sets WHERE id = ?`);
 const countStmt = db.prepare(`
   SELECT COUNT(*) n FROM sealed_catalog
   WHERE set_id = @setId OR id IN (SELECT catalog_id FROM sealed_catalog_sets WHERE set_id = @setId)
 `);
 export const catalogCount = (setId) => countStmt.get({ setId }).n;
 
+// Die wichtigsten Produkte stehen in der Liste vorn (Justus 20.12.2026): Booster, Display, Top-Trainer-Box (ETB), dann
+// Pokémon-Center-ETB und Booster Bundle, danach alles Übrige nach Preis. Cases, Doppelpacks und Händler-Pakete
+// (Costco, Sam's Club ...) gehören zum Übrigen.
+const PACKAGE = /\bcases?\b|set of \d|costco|sam's club|dollar general|\d-pack|bonus cards/i;
+const isEtb = (name) => /\belite trainer box(?: \[[^\]]*\])?(?: \([^)]*\))?$/i.test(name) && !/pok[eé]mon center/i.test(name) && !PACKAGE.test(name);
+function rankOf(name, setName) {
+  if (PACKAGE.test(name)) return 6;
+  // groupKey lässt Leerzeichen und Satzzeichen weg; TCGplayer schreibt "XY Fates Collide Booster Box"
+  const key = groupKey(name);
+  const own = groupKey(setName);
+  if ([`${own}boosterpack`, `xy${own}boosterpack`].includes(key)) return 1;
+  if ([`${own}boosterbox`, `xy${own}boosterbox`].includes(key)) return 2;
+  if (isEtb(name)) return 3;
+  if (/pok[eé]mon center elite trainer box/i.test(name)) return 4;
+  if (/\bbooster bundle(?: \((?:lgs|retail)\))?$/i.test(name)) return 5;
+  return 6;
+}
+
+// Die drei Kacheln auf der Set-Seite: Booster und Display wie in den Analysen (sealedForSet), dazu die ETB (bei mehreren
+// Fassungen wie Koraidon/Miraidon die günstigste). Kennt sealedForSet keinen Preis (z. B. Pokémon GO), gilt der
+// Katalogpreis - sind beide da, nur im üblichen Verhältnis (ein Display kostet das 10- bis 80-Fache eines Boosters).
+const pricedStmt = db.prepare(`
+  SELECT id, name, image, price_cents, updated_at FROM sealed_catalog WHERE set_id = ? AND price_cents > 0 ORDER BY price_cents
+`);
+export function topSealedForSet(setId) {
+  const setName = setNameStmt.get(setId)?.name ?? "";
+  const priced = pricedStmt.all(setId).map((c) => ({ ...c, rank: rankOf(c.name, setName) }));
+  const pick = (rank) => {
+    const list = priced.filter((c) => c.rank === rank);
+    const c = list[0];
+    return c ? { catalogId: c.id, name: c.name, image: c.image, priceCents: c.price_cents, versions: list.length, updated: c.updated_at } : null;
+  };
+  const auto = sealedForSet(setId);
+  let booster = auto?.booster ?? pick(1);
+  let display = auto?.display ?? pick(2);
+  const ratio = booster && display ? display.priceCents / booster.priceCents : null;
+  if (ratio != null && (ratio < 10 || ratio > 80)) {
+    booster = auto?.booster ?? null;
+    display = auto?.display ?? null;
+  }
+  const etb = pick(3);
+  if (!booster && !display && !etb) return null;
+  return { booster, display, etb, updated: auto?.updated ?? (booster ?? display ?? etb).updated };
+}
+
 export function catalogForSet(setId) {
-  return catalogStmt.all({ setId }).map((c) => ({
+  const setName = setNameStmt.get(setId)?.name ?? "";
+  // Booster und Display genau die aus den Kacheln darüber; nur ohne Zuordnung entscheidet der Name
+  const top = sealedForSet(setId);
+  const boosterId = top?.booster?.catalogId;
+  const displayId = top?.display?.catalogId;
+  const order = (c) => {
+    if (c.id === boosterId) return 1;
+    if (c.id === displayId) return 2;
+    if (c.home_id !== setId) return 6;
+    const r = rankOf(c.name, setName);
+    return (r === 1 && boosterId) || (r === 2 && displayId) ? 6 : r;
+  };
+  // sort ist stabil: innerhalb einer Stufe bleibt die Reihenfolge nach Preis
+  const rows = catalogStmt.all({ setId }).map((c) => ({ c, o: order(c) })).sort((a, b) => a.o - b.o);
+  return rows.map(({ c }) => ({
     id: c.id,
     name: c.name,
     image: c.image,

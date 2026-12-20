@@ -103,7 +103,7 @@ export function cardInsights(externalId) {
       set_name: r.set_name,
       number: r.number,
       image_small: r.image_small,
-      year: r.release_date ? r.release_date.slice(0, 4) : null,
+      release_date: r.release_date,
       price: r.price,
     })),
   };

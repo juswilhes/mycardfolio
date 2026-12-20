@@ -1,3 +1,4 @@
+import { monthYear } from "../lib/format.js";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { getSealedCatalogItem, addSealedProduct, getSealedWatchIds } from "../api.js";
@@ -69,7 +70,7 @@ export default function SealedInfo() {
   };
   const facts = [
     ["Set", item.setName],
-    ["Erscheinungsjahr", item.releaseDate?.slice(0, 4)],
+    ["Erscheinungsdatum", item.releaseDate && monthYear(item.releaseDate)],
   ].filter(([, v]) => v);
 
   return (

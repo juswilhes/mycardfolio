@@ -4,7 +4,7 @@ import { eur, formatDate } from "../lib/format.js";
 import { getSealedCatalog, getSealedWatchIds } from "../api.js";
 import WatchlistHeart from "./WatchlistHeart.jsx";
 
-// Booster- und Displaypreis eines Sets, oben auf der Set-Seite (Justus 29.10.2026; Berechnung siehe
+// Booster-, Display- und ETB-Preis (ETB seit 20.12.2026) eines Sets, oben auf der Set-Seite (Justus 29.10.2026; Berechnung siehe
 // backend/src/services/sealedPrices.js). Nur die Zahlen, keine Erklärung der Berechnung (Justus: Fakten liefern).
 // Darunter aufklappbar alle übrigen versiegelten Produkte des Sets (Justus 09.11.2026, Katalog aus
 // sealedCatalog.js) - erst beim Aufklappen geladen.
@@ -37,11 +37,12 @@ export default function SealedPrices({ sealed, setId, setName, catalogCount = 0,
         <p className="text-sm font-medium">Sealed</p>
         {sealed?.updated && <p className="text-[11px] text-subtle">Stand {formatDate(sealed.updated)}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-2 max-w-lg">
-        <SealedPrice label="Booster" item={sealed?.booster} />
-        <SealedPrice label="Display (36 Booster)" item={sealed?.display} />
+      {/* Was es nicht gibt (Sonderset ohne Display, altes Set ohne ETB), fehlt einfach */}
+      <div className="grid sm:grid-cols-3 gap-2 max-w-3xl">
+        {sealed?.booster && <SealedPrice label="Booster" item={sealed.booster} />}
+        {sealed?.display && <SealedPrice label="Display (36 Booster)" item={sealed.display} />}
+        {sealed?.etb && <SealedPrice label={`Top-Trainer-Box (ETB)${sealed.etb.versions > 1 ? ", ab" : ""}`} item={sealed.etb} />}
       </div>
-      {sealed && !sealed.display && <p className="text-[11px] text-subtle mt-2">Dieses Set gibt es nicht als Display.</p>}
 
       {catalogCount > 0 && (
         <>
@@ -116,19 +117,11 @@ export default function SealedPrices({ sealed, setId, setName, catalogCount = 0,
 }
 
 function SealedPrice({ label, item }) {
-  if (!item) {
-    return (
-      <div className="rounded-xl bg-canvas border border-line px-3 py-2">
-        <p className="text-[11px] text-subtle">{label}</p>
-        <p className="text-sm text-subtle">—</p>
-      </div>
-    );
-  }
   const cls = "rounded-xl bg-canvas border border-line px-3 py-2 hover:border-ink flex items-center gap-3";
   const inner = (
     <>
       {item.image && (
-        <img src={item.image} alt={item.name} loading="lazy" className="h-20 w-16 object-contain shrink-0 rounded" />
+        <img src={item.image} alt={item.name} loading="lazy" className="h-14 sm:h-20 w-16 object-contain shrink-0 rounded" />
       )}
       <span className="min-w-0">
         <span className="block text-[11px] text-subtle">{label}</span>

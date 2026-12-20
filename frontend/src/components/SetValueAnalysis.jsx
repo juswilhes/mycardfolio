@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { glow, tooltipStyle, markerDot, extremeMarks, EXTREME_PADDING } from "../lib/chartFx.jsx";
 import { getSetValueAnalysis } from "../api.js";
-import { eur } from "../lib/format.js";
+import { eur, monthYear } from "../lib/format.js";
 import RangeSelect from "./RangeSelect.jsx";
 import { RANGES, rangeDays, withinDays, highestFirst } from "../lib/chartRange.js";
 
@@ -179,7 +179,7 @@ function SetTable({ rows, colorOf, open, setOpen }) {
                     />
                   )}
                   <span className="font-medium">{s.name}</span>
-                  <span className="text-subtle text-xs"> · {s.release_date ? s.release_date.slice(0, 4) : "–"}</span>
+                  <span className="text-subtle text-xs"> · {monthYear(s.release_date)}</span>
                 </td>
                 <td className="py-2 pr-3 text-right font-mono">{s.box != null ? eur(s.box) : <span className="text-subtle">–</span>}</td>
                 <td className="py-2 pr-3 text-right font-mono">{s.booster != null ? eur(s.booster) : <span className="text-subtle">–</span>}</td>

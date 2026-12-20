@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSealedVsContents, getSealedWatchIds } from "../api.js";
-import { eurCents, pctSigned } from "../lib/format.js";
+import { eurCents, pctSigned, monthYear } from "../lib/format.js";
 import WatchlistHeart from "./WatchlistHeart.jsx";
 import SegmentedToggle from "./SegmentedToggle.jsx";
 
@@ -128,7 +128,7 @@ export default function SealedVsContents() {
                         </span>
                         <span>
                           <span className="font-medium">{p.name}</span>
-                          <span className="block text-xs text-subtle">{p.setName} · {p.release_date ? p.release_date.slice(0, 4) : "–"}</span>
+                          <span className="block text-xs text-subtle">{p.setName} · {monthYear(p.release_date)}</span>
                           <span className="block text-xs text-subtle sm:hidden">{eurCents(p.priceCents)}, Inhalt {eurCents(p.contentsCents)} ({CHECK[p.check].label})</span>
                         </span>
                       </button>
