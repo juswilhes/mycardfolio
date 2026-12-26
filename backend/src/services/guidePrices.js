@@ -163,6 +163,8 @@ async function pairByNumberOrder(guide, cards, setExpansion) {
       .filter((p) => norm(p.name.split(" [")[0]) === norm(list[0].name))
       .sort((a, b) => a.id - b.id);
     if (products.length !== list.length) continue;
+    // Sondernummern (RC22, TG05, 143a) stehen bei Cardmarket nicht verlässlich in Nummernfolge
+    if (list.some((c) => !/^\d+$/.test(String(c.number ?? "").split("/")[0]))) continue;
     const sorted = [...list].sort((a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0));
     if (new Set(sorted.map((c) => parseInt(c.number, 10))).size !== sorted.length) continue;
     const tcg = await tcgplayerCardPrices(list[0].set_id);
@@ -232,7 +234,9 @@ export async function refreshPricesFromGuide({ onlySetIds = null } = {}) {
   // noch Zufall (kaum Verkäufe) - festgeschrieben bliebe sie aber für immer
   const young = new Set(recentSetsStmt.all(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10).replace(/-/g, "/")).map((r) => r.id));
   const pairs = pairIdenticalProducts(guide, cards.filter((c) => !young.has(c.set_id)), setExpansion);
-  for (const [id, pid] of await pairByNumberOrder(guide, cards.filter((c) => recent.has(c.set_id)), setExpansion)) {
+  // seit 26.12.2026 für alle Sets (Justus: Marshadow & Machamp-GX Unbroken Bonds #199 stand bei 1,48 statt ca. 260 EUR):
+  // auch ältere Sets nummerieren bei Cardmarket in Kartenreihenfolge; Test an 72 Karten, die TCGplayer-Probe sichert ab
+  for (const [id, pid] of await pairByNumberOrder(guide, cards, setExpansion)) {
     if (!pairs.has(id)) pairs.set(id, pid);
   }
   const changed = new Set();
@@ -400,11 +404,11 @@ export async function capHistoryToAvg30Band() {
 // Nachtlauf warten müssen (Marker erst nach Abschluss gesetzt); danach macht das der
 // Nachtlauf um 1 Uhr.
 export function catchUpGuidePrices() {
-  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'guide_prices_v5'`).get()) return;
+  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'guide_prices_v6'`).get()) return;
   setTimeout(async () => {
     try {
       await refreshPricesFromGuide();
-      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('guide_prices_v5', '1')`).run();
+      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('guide_prices_v6', '1')`).run();
       rebuildAnalysisCache();
     } catch (e) {
       console.error("[preisliste] Nachholen fehlgeschlagen (wird nachts erneut versucht):", e.message);
