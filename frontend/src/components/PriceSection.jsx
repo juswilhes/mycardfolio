@@ -5,6 +5,13 @@ import { RANGES, rangeDays, withinDays } from "../lib/chartRange.js";
 
 const VARIANT_LABEL = { holo: "Holo", reverse: "Reverse Holo" };
 
+// eBay-Suche nach der Karte (Justus 26.12.2026): Name + Kartennummer, bei Sealed der Produktname. Bindestriche und
+// "&" raus - Händler schreiben "Igglybuff GX", eBay verlangt sonst jedes Zeichen genau so.
+function ebayUrl(query) {
+  const q = String(query ?? "").replace(/[-&]/g, " ").replace(/\s+/g, " ").trim();
+  return q ? `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}` : null;
+}
+
 // Aktueller Preis einer Variante = letzter Tageswert ihrer Reihe (der Graph
 // zeigt dieselbe Reihe, deshalb stimmen beide immer überein). Für "normal"
 // kommt er schon vom Server (card.latest_price) - hier für die Sonder-Variante.
@@ -149,16 +156,28 @@ export default function PriceSection({ card, history, sealed = false }) {
         <PriceChart data={history} range={range} onRangeChange={setRange} />
       </div>
 
-      {card.cardmarket_url && (
-        <a
-          href={card.cardmarket_url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-block mt-3 text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
-        >
-          Auf Cardmarket ansehen
-        </a>
-      )}
+      <div className="flex flex-wrap gap-2 mt-3">
+        {card.cardmarket_url && (
+          <a
+            href={card.cardmarket_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
+          >
+            Auf Cardmarket ansehen
+          </a>
+        )}
+        {ebayUrl(card.ebay_query ?? (card.name && `${card.name} ${card.number ?? ""}`)) && (
+          <a
+            href={ebayUrl(card.ebay_query ?? `${card.name} ${card.number ?? ""}`)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
+          >
+            Auf eBay suchen
+          </a>
+        )}
+      </div>
 
       <p className="text-xs text-subtle mt-2">
         {sourceLabel}

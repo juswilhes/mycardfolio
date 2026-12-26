@@ -67,6 +67,7 @@ export default function SealedInfo() {
     price_breakdown: [],
     cardmarket_updated: item.updated,
     cardmarket_url: item.link,
+    ebay_query: item.name,
   };
   const facts = [
     ["Set", item.setName],
