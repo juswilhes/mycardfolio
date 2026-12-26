@@ -30,7 +30,12 @@ const recentSetsStmt = db.prepare(`SELECT id FROM card_sets WHERE release_date >
 // gleich viele Produkte wie Karten, Trend, Tiefstpreis und 30-Tage-Schnitt in derselben Reihenfolge, jedes
 // Produkt mind. 1,5x teurer als das vorige, und der TCGplayer-Wert der Karte widerspricht nicht.
 // Geprüft am 29.10.2026 an 1.871 Karten gegen TCGplayer.
-const BASE_RANK = { common: 1, uncommon: 2, rare: 3, "rare holo": 4 };
+// Seit 26.12.2026 auch die normale EX-/GX-Karte gegen ihre Full-Art/Secret-Fassung (Justus: Togepi & Cleffa &
+// Igglybuff-GX #143a stand bei 32 statt ca. 450 EUR - beide hatten das Produkt der normalen #143). Geprüft an
+// 254 Karten: bei 194 stimmte die Zuordnung mit dem bisherigen Preis überein, von den übrigen lagen 44 näher an
+// TCGplayer, 12 weiter weg (meist nur der Abstand Europa/USA). NICHT für V/VMAX: in den Trainer Galleries ist die
+// "Rare Holo VMAX" oft die teurere Karte (Pikachu VMAX TG17).
+const BASE_RANK = { common: 1, uncommon: 2, rare: 3, "rare holo": 4, "rare holo gx": 5, "rare holo ex": 5 };
 const lastTcgplayerStmt = db.prepare(`
   SELECT price FROM price_snapshots
   WHERE card_id = ? AND source = 'tcgplayer' AND price_type IN ('xcheck', 'xcheck_off') AND variant = 'normal'
@@ -180,6 +185,12 @@ const relockStmt = db.prepare(`
 `);
 // Produkt gewechselt: alle älteren Werte stammen vom falschen Produkt -> ausblenden (auch über ein früheres Datum hinweg)
 const resetValidFromStmt = db.prepare(`UPDATE cards SET price_valid_from = ? WHERE id = ?`);
+const lastTrendStmt = db.prepare(`
+  SELECT price FROM price_snapshots
+  WHERE card_id = ? AND source = 'cardmarket' AND price_type = 'trend' AND variant = 'normal'
+    AND fetched_at >= COALESCE((SELECT price_valid_from FROM cards WHERE id = ?), '')
+  ORDER BY fetched_at DESC LIMIT 1
+`);
 
 export async function refreshPricesFromGuide({ onlySetIds = null } = {}) {
   const guide = await loadGuide();
@@ -225,6 +236,7 @@ export async function refreshPricesFromGuide({ onlySetIds = null } = {}) {
     if (!pairs.has(id)) pairs.set(id, pid);
   }
   const changed = new Set();
+  const wrongBefore = new Set(); // bisheriger Preis lag daneben -> Verlauf ab heute
   db.transaction(() => {
     for (const c of cards) {
       const pid = pairs.get(c.id);
@@ -232,7 +244,14 @@ export async function refreshPricesFromGuide({ onlySetIds = null } = {}) {
       // neu: anderes Produkt als bisher, oder das Produkt war im Set geteilt (dann kamen die Werte über Umwege)
       if (c.locked != null || c.pid !== pid || uses.get(`${c.set_id}|${pid}`) > 1) {
         changed.add(c.id);
-        resetValidFromStmt.run(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`, c.id);
+        // Verlauf nur verwerfen, wenn der bisherige Preis wirklich daneben lag (mehr als 2x) - kamen die Werte schon
+        // über den Einzelabruf richtig, bleibt der Graph erhalten
+        const before = lastTrendStmt.get(c.id, c.id)?.price;
+        const now = guide.prices.get(pid)?.trend;
+        if (!(before > 0 && now > 0 && Math.max(before, now) / Math.min(before, now) <= 2)) {
+          wrongBefore.add(c.id);
+          resetValidFromStmt.run(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`, c.id);
+        }
       }
       relockStmt.run(pid, pid, c.id);
       c.locked = pid;
@@ -251,7 +270,7 @@ export async function refreshPricesFromGuide({ onlySetIds = null } = {}) {
           stats.festOhnePreis++;
           continue;
         }
-        recordPrices(c.id, rows, { basis: "cardmarket", productId: c.locked, updated: guide.updated, lockable: true, corrected: changed.has(c.id) });
+        recordPrices(c.id, rows, { basis: "cardmarket", productId: c.locked, updated: guide.updated, lockable: true, corrected: wrongBefore.has(c.id) });
         stats.gesetzt++;
         continue;
       }
@@ -381,11 +400,11 @@ export async function capHistoryToAvg30Band() {
 // Nachtlauf warten müssen (Marker erst nach Abschluss gesetzt); danach macht das der
 // Nachtlauf um 1 Uhr.
 export function catchUpGuidePrices() {
-  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'guide_prices_v4'`).get()) return;
+  if (db.prepare(`SELECT value FROM app_meta WHERE key = 'guide_prices_v5'`).get()) return;
   setTimeout(async () => {
     try {
       await refreshPricesFromGuide();
-      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('guide_prices_v4', '1')`).run();
+      db.prepare(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('guide_prices_v5', '1')`).run();
       rebuildAnalysisCache();
     } catch (e) {
       console.error("[preisliste] Nachholen fehlgeschlagen (wird nachts erneut versucht):", e.message);
