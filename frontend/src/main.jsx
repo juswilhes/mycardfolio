@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
+import ScrollMemory from "./components/ScrollMemory.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { reportError } from "./lib/reportError.js";
 // Schriften liegen auf unserem Server statt bei Google (sonst geht die IP jedes Besuchers an Google).
@@ -24,6 +25,7 @@ window.addEventListener("unhandledrejection", (e) => reportError(e.reason));
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
+      <ScrollMemory />
       <AuthProvider>
         <App />
       </AuthProvider>
