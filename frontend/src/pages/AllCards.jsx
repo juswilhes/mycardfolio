@@ -101,12 +101,21 @@ export default function AllCards() {
     }
   }
 
-  // Suche während des Tippens (leicht verzögert)
+  // Suche während des Tippens (leicht verzögert). Beim Öffnen der Seite (auch nach Karte -> Zurück) sofort, und die
+  // Adresse nur anfassen, wenn sich etwas geändert hat - sonst bräche das Zurückspringen ab (ScrollMemory.jsx).
+  const firstSearch = useRef(true);
   useEffect(() => {
-    const t = setTimeout(() => {
+    const go = () => {
       runSearch(query);
-      setParams({ ...(query.trim() ? { q: query.trim() } : {}), ...(type ? { t: type } : {}) }, { replace: true });
-    }, 300);
+      const next = new URLSearchParams({ ...(query.trim() ? { q: query.trim() } : {}), ...(type ? { t: type } : {}) });
+      if (next.toString() !== new URLSearchParams(window.location.search).toString()) setParams(next, { replace: true });
+    };
+    if (firstSearch.current) {
+      firstSearch.current = false;
+      go();
+      return;
+    }
+    const t = setTimeout(go, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, type]);

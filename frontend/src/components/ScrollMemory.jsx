@@ -7,7 +7,8 @@ import { useLocation, useNavigationType } from "react-router-dom";
 // die Seite lang genug ist (höchstens MAX_WAIT_MS) oder der Nutzer selbst scrollt.
 const STORE = "scroll-positions";
 const MAX_KEYS = 60;
-const MAX_WAIT_MS = 5000;
+const MAX_WAIT_MS = 8000;
+const STOP_EVENTS = ["wheel", "touchstart", "keydown", "mousedown"];
 
 const load = () => {
   try {
@@ -61,46 +62,53 @@ export default function ScrollMemory() {
     };
   }, []);
 
+  // Laufendes Zurückspringen. Liegt bewusst außerhalb des Effekts: schreibt eine Seite gleich nach dem Laden ihre
+  // Filter per replace in die Adresse ("Alle Karten" mit Kartenart, Justus 26.12.2026), wechselt der Schlüssel - das
+  // Zurückspringen muss trotzdem weiterlaufen.
+  const restore = useRef(null);
+  const cancelRestore = () => {
+    if (!restore.current) return;
+    restore.current.stopped = true;
+    cancelAnimationFrame(restore.current.frame);
+    STOP_EVENTS.forEach((e) => window.removeEventListener(e, restore.current.stop));
+    restore.current = null;
+  };
+
   useLayoutEffect(() => {
     const target = positions[key];
     currentKey.current = key;
     // Sprungmarken (#deine-sammlung) erledigt der Browser selbst
     if (location.hash) return;
     if (navType === "PUSH") {
+      cancelRestore();
       window.scrollTo(0, 0);
       remember(key, 0);
       return;
     }
     if (navType !== "POP") {
-      // REPLACE (z. B. Filter in der Adresse): Position bleibt, gilt jetzt für den neuen Eintrag
-      remember(key, window.scrollY);
+      // REPLACE (z. B. Filter in der Adresse): Position bzw. laufendes Ziel gilt jetzt für den neuen Eintrag
+      remember(key, restore.current ? restore.current.target : window.scrollY);
       return;
     }
+    cancelRestore();
     if (!target) return;
     remember(key, target); // Zwischenstände beim Nachfassen sollen das Ziel nicht überschreiben
 
-    let stopped = false;
-    const stop = () => {
-      stopped = true;
+    const job = { target, started: performance.now(), frame: 0, stopped: false };
+    job.stop = () => {
+      if (restore.current === job) cancelRestore();
     };
-    const events = ["wheel", "touchstart", "keydown", "mousedown"];
-    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }));
-    const started = performance.now();
-    let frame = 0;
+    STOP_EVENTS.forEach((e) => window.addEventListener(e, job.stop, { passive: true }));
+    restore.current = job;
     const attempt = () => {
-      if (stopped) return;
+      if (job.stopped) return;
       const reachable = document.documentElement.scrollHeight - window.innerHeight;
       window.scrollTo(0, Math.min(target, reachable));
-      remember(key, target);
-      if (reachable >= target || performance.now() - started > MAX_WAIT_MS) return;
-      frame = requestAnimationFrame(attempt);
+      remember(currentKey.current, target);
+      if (reachable >= target || performance.now() - job.started > MAX_WAIT_MS) return cancelRestore();
+      job.frame = requestAnimationFrame(attempt);
     };
     attempt();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(frame);
-      events.forEach((e) => window.removeEventListener(e, stop));
-    };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
