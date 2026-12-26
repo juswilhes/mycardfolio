@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cardPath } from "../lib/paths.js";
 import { Link } from "react-router-dom";
 import CardTile from "./CardTile.jsx";
+import CopiesOverview from "./CopiesOverview.jsx";
 import { langLabel, gradeLabel, conditionLabel, variantLabel } from "./CollectionItemDialog.jsx";
 import { deleteCollectionItem } from "../api.js";
 import { eur } from "../lib/format.js";
@@ -12,8 +13,8 @@ const entryCost = (e) =>
     : null;
 
 // Ein Karten-Block in der Sammlungsliste. Ein einzelner Kauf -> normale
-// Zeile (CardTile). Mehrere Käufe derselben Karte -> zusammengefasst mit
-// aufklappbarer Auflistung der einzelnen Käufe.
+// Zeile (CardTile). Mehrere Käufe derselben Karte -> zusammengefasst; Bild und Name führen wie bei jeder
+// anderen Karte zur Kartenseite, der Pfeil klappt die Übersicht und die einzelnen Käufe auf (Justus 26.12.2026).
 export default function CollectionGroup({ group, onChanged }) {
   const [open, setOpen] = useState(false);
   const [confirmId, setConfirmId] = useState(null);
@@ -54,12 +55,8 @@ export default function CollectionGroup({ group, onChanged }) {
   return (
     <div className="border-b border-line">
       <div className="flex items-center gap-3 sm:gap-4 py-4">
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 text-left"
-        >
-          <img src={group.image_small} alt="" className="w-14 sm:w-12 h-auto rounded shrink-0" />
+        <Link to={cardPath(group)} className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 text-left hover:text-ink">
+          <img src={group.image_small} alt="" loading="lazy" width={245} height={342} className="w-14 sm:w-12 h-auto rounded shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="font-medium truncate">
               {group.name}
@@ -81,8 +78,8 @@ export default function CollectionGroup({ group, onChanged }) {
               ))}
             </p>
             <p className="text-subtle text-xs mt-0.5 truncate">
-              {[group.rarity, group.set_name].filter(Boolean).join(" · ")} · {qty}× ·{" "}
-              {entries.length} Käufe · {conditions.join(", ")}
+              {[group.rarity, group.set_name].filter(Boolean).join(" · ")} ·{" "}
+              <span className="text-ink font-medium">{qty} Exemplare</span> · {entries.length} Käufe · {conditions.join(", ")}
             </p>
             <p className="sm:hidden font-mono text-sm mt-1 tabular-nums">
               {value != null ? eur(value) : <span className="text-subtle font-sans">kein Preis</span>}
@@ -94,7 +91,7 @@ export default function CollectionGroup({ group, onChanged }) {
               )}
             </p>
           </div>
-        </button>
+        </Link>
 
         <div className="hidden sm:block text-right shrink-0 tabular-nums">
           {value != null ? (
@@ -121,15 +118,21 @@ export default function CollectionGroup({ group, onChanged }) {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          aria-label={open ? "Käufe einklappen" : "Käufe anzeigen"}
-          className="shrink-0 w-7 h-7 rounded-full text-subtle hover:bg-line hover:text-ink transition text-xs"
+          aria-expanded={open}
+          aria-label={open ? "Übersicht und Käufe einklappen" : "Übersicht und Käufe anzeigen"}
+          className="shrink-0 flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-subtle hover:border-ink hover:text-ink transition"
         >
-          {open ? "▲" : "▼"}
+          <span className="hidden sm:inline">{entries.length} Käufe</span>
+          <span aria-hidden="true">{open ? "▲" : "▼"}</span>
         </button>
       </div>
 
       {open && (
-        <div className="pb-3 pl-16 pr-1 space-y-2">
+        <div className="pb-3 pl-0 sm:pl-16 pr-1 space-y-2">
+          <div className="bg-surface border border-line rounded-2xl shadow-sm px-4 py-3 mb-3">
+            <p className="text-sm font-medium mb-2">{qty} Exemplare in deiner Sammlung</p>
+            <CopiesOverview entries={entries} />
+          </div>
           {entries.map((e) => {
             const c = entryCost(e);
             const v = e.latest_price?.price != null ? e.latest_price.price * (e.quantity ?? 1) : null;

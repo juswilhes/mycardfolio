@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../context/AuthContext.jsx";
 import PriceSection from "../components/PriceSection.jsx";
 import { usePageTitle } from "../hooks/usePageTitle.js";
+import CopiesOverview from "../components/CopiesOverview.jsx";
 import CollectionItemDialog, { conditionLabel, variantLabel, gradeLabel } from "../components/CollectionItemDialog.jsx";
 import PortfolioAddedAnimation from "../components/PortfolioAddedAnimation.jsx";
 import WatchlistHeart from "../components/WatchlistHeart.jsx";
@@ -218,7 +219,7 @@ export default function CardInfo() {
     ["Kartennummer", card.number ? `#${card.number}` : null],
     ["Kartentyp", kartentyp],
     ["Erscheinungsdatum", card.set_release_date && monthYear(card.set_release_date)],
-    ["Set", card.set_name],
+    ["Set", card.set_name && <SetLink card={card} />],
     ["Pokédex-Nr.", (card.national_pokedex ?? []).join(", ")],
     ["KP", card.hp],
     ["Entwickelt sich aus", card.evolves_from],
@@ -259,7 +260,7 @@ export default function CardInfo() {
           <h1 className="text-2xl font-semibold">{german ?? card.name}</h1>
           <p className="text-subtle text-sm mt-1">
             {german ? `${card.name} · ` : ""}
-            {card.set_name}
+            <SetLink card={card} />
             {card.number ? ` · #${card.number}` : ""}
           </p>
           {card.nicknames?.length > 0 && (
@@ -289,6 +290,20 @@ export default function CardInfo() {
               />
             )}
           </div>
+
+          {/* Kurzübersicht oben, Einzelheiten unter "Deine Sammlung" (Justus 26.12.2026) */}
+          {entries?.length > 0 && (
+            <div className="mt-4 bg-surface border border-line rounded-2xl shadow-sm px-4 py-3 max-w-md">
+              <p className="text-sm">
+                <span className="font-medium">{totalQty === 1 ? "1 Exemplar" : `${totalQty} Exemplare`} in deiner Sammlung</span>
+                {totalValue != null && <span className="text-subtle"> · Wert {eur(totalValue)}</span>}
+              </p>
+              {totalQty > 1 && <CopiesOverview entries={entries} className="mt-2" />}
+              <a href="#deine-sammlung" className="inline-block mt-2 text-xs text-subtle underline hover:text-ink">
+                {entries.length > 1 ? `Alle ${entries.length} Käufe ansehen` : "Kauf ansehen"} ↓
+              </a>
+            </div>
+          )}
         </div>
       </div>
 
@@ -329,11 +344,12 @@ export default function CardInfo() {
       <CardInsights ins={ins} />
 
       {entries && entries.length > 0 && (
-        <div className="mt-10">
+        <div id="deine-sammlung" className="mt-10 scroll-mt-24">
           <h2 className="text-sm font-medium mb-3">Deine Sammlung</h2>
 
           <div className="border-t border-line">
             <Row label="Exemplare in deiner Sammlung" value={`${totalQty}×`} />
+            {totalQty > 1 && <CopiesOverview entries={entries} className="py-3 border-b border-line" />}
             {totalCost > 0 && <Row label="Einstandswert gesamt" value={fmt(totalCost)} mono />}
             {totalValue != null && <Row label="Aktueller Wert gesamt" value={fmt(totalValue)} mono />}
             {totalGain != null && (
@@ -512,6 +528,17 @@ function CardInsights({ ins }) {
         </>
       )}
     </div>
+  );
+}
+
+// Set-Name als Link auf die Set-Seite (Justus 26.12.2026: nicht jedes Mal über "Alle Karten")
+function SetLink({ card }) {
+  const target = card.set_slug ?? card.set_id;
+  if (!target) return card.set_name ?? null;
+  return (
+    <Link to={`/sets/${target}`} className="underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">
+      {card.set_name}
+    </Link>
   );
 }
 

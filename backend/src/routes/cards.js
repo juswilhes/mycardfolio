@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { slugOfSet } from "../services/setSlugs.js";
 import { getCardById } from "../services/pokemonTcgApi.js";
 import {
   setArtistManual,
@@ -67,6 +68,7 @@ router.get("/external/:externalId", async (req, res) => {
     const dbMeta = cardMetaByExternalId.get(externalId);
     return res.json({
       ...local,
+      set_slug: local.set_id ? slugOfSet(local.set_id) : null, // Link zur Set-Seite (Justus 26.12.2026)
       latest_price: latestTrendByExternal(externalId) ?? null,
       price_breakdown: breakdown,
       cardmarket_updated: dbMeta?.cardmarket_updated ?? null,
