@@ -12,6 +12,29 @@ function ebayUrl(query) {
   return q ? `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}` : null;
 }
 
+// PSA-/Beckett-/CGC-Bestand je Karte (Justus 28.12.2026): Daten selbst holen geht nicht (GemRate und PSA sperren
+// automatische Abrufe, die Partner-API kostet). Deshalb nur ein Link; GemRate nimmt keinen Suchbegriff über die
+// Adresse an, darum landet der Begriff beim Klick in der Zwischenablage.
+const GEMRATE_URL = "https://www.gemrate.com/universal-search";
+function GemrateLink({ card }) {
+  const [copied, setCopied] = useState(false);
+  const term = [card.set_name, card.name, card.number && `#${card.number}`].filter(Boolean).join(" "); // Format wie GemRates Beispiel "1986 Fleer Michael Jordan #57"
+  return (
+    <a
+      href={GEMRATE_URL}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => {
+        navigator.clipboard?.writeText(term).then(() => setCopied(true), () => {});
+      }}
+      title={`Suchbegriff "${term}" wird kopiert – bei GemRate einfach einfügen`}
+      className="inline-block text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
+    >
+      {copied ? "Pop-Report (Suchbegriff kopiert)" : "Pop-Report (PSA & Co.)"}
+    </a>
+  );
+}
+
 // Aktueller Preis einer Variante = letzter Tageswert ihrer Reihe (der Graph
 // zeigt dieselbe Reihe, deshalb stimmen beide immer überein). Für "normal"
 // kommt er schon vom Server (card.latest_price) - hier für die Sonder-Variante.
@@ -177,6 +200,7 @@ export default function PriceSection({ card, history, sealed = false }) {
             Auf eBay suchen
           </a>
         )}
+        {!sealed && card.name && <GemrateLink card={card} />}
       </div>
 
       <p className="text-xs text-subtle mt-2">
