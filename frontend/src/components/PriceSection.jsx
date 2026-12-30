@@ -12,6 +12,12 @@ function ebayUrl(query) {
   return q ? `https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}` : null;
 }
 
+// PriceCharting-Suche (Justus 30.12.2026, zeigt dort u. a. den PSA-Pop): Suchbegriff wie bei eBay, Nutzer wählt die Karte aus.
+function priceChartingUrl(query) {
+  const q = String(query ?? "").replace(/[-&]/g, " ").replace(/\s+/g, " ").trim();
+  return q ? `https://www.pricecharting.com/search-products?type=prices&q=${encodeURIComponent(q)}` : null;
+}
+
 // PSA-/Beckett-/CGC-Bestand je Karte (Justus 28.12.2026): Daten selbst holen geht nicht (GemRate und PSA sperren
 // automatische Abrufe, die Partner-API kostet). Deshalb nur ein Link; GemRate nimmt keinen Suchbegriff über die
 // Adresse an, darum landet der Begriff beim Klick in der Zwischenablage.
@@ -198,6 +204,16 @@ export default function PriceSection({ card, history, sealed = false }) {
             className="inline-block text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
           >
             Auf eBay suchen
+          </a>
+        )}
+        {!sealed && card.name && (
+          <a
+            href={priceChartingUrl(`${card.name} ${card.number ?? ""}`)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-sm border border-line rounded-full px-4 py-1.5 hover:border-ink"
+          >
+            Auf PriceCharting suchen
           </a>
         )}
         {!sealed && card.name && <GemrateLink card={card} />}
