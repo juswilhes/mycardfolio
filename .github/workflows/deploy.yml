@@ -28,5 +28,9 @@ jobs:
 
       - name: Seite erreichbar?
         run: |
-          sleep 10
-          curl -fsS -o /dev/null -w "HTTP %{http_code}\n" https://mycardfolio.de/
+          # Neustart dauert manchmal über 1 Minute - bis zu 3 Minuten nachfragen, sonst kommt eine falsche Fehler-Mail.
+          for i in $(seq 1 18); do
+            sleep 10
+            if curl -fsS -o /dev/null -w "HTTP %{http_code}\n" https://mycardfolio.de/; then exit 0; fi
+          done
+          exit 1
